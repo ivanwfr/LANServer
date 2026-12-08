@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_store.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261109:19h:45) │
+//│ js_store.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261207:02h:18) │
 //└────────────────────────────────────────────────────────────────────────────┘
 /*{{{*/
 /*}}}*/
@@ -71,8 +71,8 @@ let parse_location_href = function()
     //┌───────────▲────────────────▲─────▲─────────────────────────────────────┐
     //│          [1]              [2]   [3]     [4]                            │
     //│           |                |     |     (path_fragment)                 │
-    //│           |                |     (js_notes.js)                         │
-    //│           |                (APROJECTS_USR_SERVER_scripts/js_notes.js   │
+    //│           |                |     (js_CNTRL.js)                         │
+    //│           |                (APROJECTS_USR_SERVER_scripts/js_CNTRL.js   │
     //│           (https://192.168.1.14:447)=[1]                               │
     //└────────────────────────────────────────────────────────────────────────┘
     let baseName         = matches[1].replace(/\W+/g, "_");
@@ -116,7 +116,7 @@ let getArray = function(key)
 };
 /*}}}*/
 
-/* EXPORT {{{*/
+/* PUBLIC {{{*/
 return {  name : "js_store"
 
     ,     localStorage_setItem  : (key, val) => setItem (get_page_key( key ), val)
@@ -131,5 +131,7 @@ return {  name : "js_store"
 };
 /*}}}*/
 })();
+// ⚠ EXPORT {{{
 export { js_store }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
 window . js_store = js_store;
+//}}}

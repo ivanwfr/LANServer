@@ -21,7 +21,7 @@
 
 <script type="module"  src="./SERVER/scripts/js_ticker.js"></script>
 <script type="module"  src="./SERVER/scripts/js_input.js"></script>
-<script type="module"  src="./SERVER/scripts/notes.js"></script>
+<script type="module"  src="./SERVER/scripts/NOTES.js"></script>
 <script type="module"  src="./SERVER/scripts/js_details.js"></script>
 <script type="module"  src="./SERVER/scripts/js_notes.js"></script>
 
@@ -46,7 +46,7 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
 <boxm> 1. js_MODEL.js</boxm>
 <boxm> 2. js_VIEW.js</boxm>
 <boxm> 3. js_CNTRL.js</boxm>
-<boxm> 4. notes.js</boxm>
+<boxm> 4. NOTES.js</boxm>
 <boxm> 5. js_notes.js</boxm>
 <boxm> 6. js_details.js</boxm>
 <boxm> </boxm>
@@ -80,7 +80,7 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
 <pre><boxu></boxu>
 <boxm> - js_CNTRL.js owns transitions and state</boxm>
 <boxm> - js_MODEL.js owns model-facing operations</boxm>
-<boxm> - notes.js owns raw note data and persistence</boxm>
+<boxm> - NOTES.js owns raw note data and persistence</boxm>
 <boxm> - js_notes.js owns rendering helpers only</boxm>
 <boxm> - js_VIEW.js owns event-to-intent wiring and UI refreshes</boxm>
 <boxm> - js_details.js is temporary glue only, not real business logic</boxm>
@@ -95,7 +95,7 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
 <boxm> - The auto-save draft is controller state or transient model state, not js_notes.js state</boxm>
 <boxm> - The deleted-note queue is model state and must remain synchronized</boxm>
 <boxm> - Any DOM mutation must be in js_VIEW.js or js_notes.js</boxm>
-<boxm> - Any server/storage mutation must be in notes.js or js_MODEL.js</boxm>
+<boxm> - Any server/storage mutation must be in NOTES.js or js_MODEL.js</boxm>
 <boxm> - js_details.js may remain only as a bootstrapping adapter until migration is complete</boxm>
 <boxd></boxd>
  
@@ -123,14 +123,14 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
 <boxu></boxu>
 <boxm> js_MODEL.js</boxm>
 <boxm> </boxm>
-<boxm> - façade between controller and notes.js</boxm>
+<boxm> - façade between controller and NOTES.js</boxm>
 <boxm> - calls domain operations</boxm>
 <boxm> - no DOM</boxm>
 <boxm> - no UI classes</boxm>
 <boxm> - no inline HTML generation</boxm>
 <boxd></boxd>
 <boxu></boxu>
-<boxm> notes.js</boxm>
+<boxm> NOTES.js</boxm>
 <boxm> </boxm>
 <boxm> - persistent note array</boxm>
 <boxm> - deleted-note queue</boxm>
@@ -292,7 +292,7 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
 <boxm> 4.2 js_MODEL.js</boxm>
 <boxm> </boxm>
 <boxm> Purpose:</boxm>
-<boxm> - façade to notes.js</boxm>
+<boxm> - façade to NOTES.js</boxm>
 <boxm> - hide model implementation details from controller and UI</boxm>
 <boxm> - keep state machine clean</boxm>
 <boxm> </boxm>
@@ -324,12 +324,12 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
 <boxm> - maybe legacy js_VIEW.js during migration</boxm>
 <boxm> </boxm>
 <boxm> Callees:</boxm>
-<boxm> - notes.js</boxm>
+<boxm> - NOTES.js</boxm>
 <boxd></boxd>
  
 </pre>
 </details><details class="close_on_margin_click bg3">
-<summary> 4.3 notes.js  <em onclick="js_linkify.fold_close_open_toggle(event, 2);" class="em_fold" style="float: right; margin-left: 2em; visibility: hidden;">▶◀</em>&nbsp;<em onclick="js_linkify.copy_container_text(event); return false;" title="● copy TITLE into NOTE INPUT below
+<summary> 4.3 NOTES.js  <em onclick="js_linkify.fold_close_open_toggle(event, 2);" class="em_fold" style="float: right; margin-left: 2em; visibility: hidden;">▶◀</em>&nbsp;<em onclick="js_linkify.copy_container_text(event); return false;" title="● copy TITLE into NOTE INPUT below
 &amp;
 ● copy TEXT to CLIPBOARD" class="em_copy" style="float:right; margin-left: 2em;">⬜</em>&nbsp;<em onclick="js_linkify.toggle_check(event); return false;" title="✓
  check
@@ -337,7 +337,7 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
 narrow
 cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;</summary>
 <pre><boxu></boxu>
-<boxm> 4.3 notes.js</boxm>
+<boxm> 4.3 NOTES.js</boxm>
 <boxm> </boxm>
 <boxm> This is the central model layer and the most important file to keep pure.</boxm>
 <boxm> </boxm>
@@ -600,7 +600,7 @@ Function migration:
 <boxm> - save_note_auto() → state transition logic inside js_CNTRL.js or js_MODEL.js wrapper</boxm>
 <boxm> - is_input_same_as_original() → transition guard in controller or model helper</boxm>
 <boxm> - is_input_same_as_last_auto_save() → controller guard</boxm>
-<boxm> - is_last_note_auto_save() → notes.js helper only if in the data layer, otherwise controller state</boxm>
+<boxm> - is_last_note_auto_save() → NOTES.js helper only if in the data layer, otherwise controller state</boxm>
 <boxd></boxd>
  
 </pre>
@@ -617,7 +617,7 @@ narrow
 cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;</summary>
 <pre>Current old owners:
 <boxu></boxu>
-<boxm> notes.js</boxm>
+<boxm> NOTES.js</boxm>
 <boxm> - note_1_onclick_save</boxm>
 <boxm> - note_2_onclick_import</boxm>
 <boxm> - note_3_onclick_export</boxm>
@@ -637,7 +637,7 @@ New owners:
 <boxm> js_MODEL.js:</boxm>
 <boxm> - façade methods for those actions</boxm>
 <boxm> </boxm>
-<boxm> notes.js:</boxm>
+<boxm> NOTES.js:</boxm>
 <boxm> - actual note-array mutation and persistence</boxm>
 <boxd></boxd>
 Function migration:
@@ -677,7 +677,7 @@ These are not optional. They ensure:
 <boxd></boxd>
 New ownship:
 <boxu></boxu>
-<boxm> - notes.js keeps them</boxm>
+<boxm> - NOTES.js keeps them</boxm>
 <boxm> - js_MODEL.js exposes accessors if needed</boxm>
 <boxm> - js_VIEW.js uses the count to update the button label</boxm>
 <boxd></boxd>
@@ -698,7 +698,7 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
 <pre>Current old owners:
 <boxu></boxu>
 <boxm> ● js_notes.js</boxm>
-<boxm> ● notes.js</boxm>
+<boxm> ● NOTES.js</boxm>
 <boxm> ● js_details.js</boxm>
 <boxd></boxd>
 New owners:
@@ -782,7 +782,7 @@ cols-wrap" style="float:left; margin-left: 3em;" class="em_wrap">↷</em>&nbsp;<
  
 </pre>
 </details><details class="close_on_margin_click bg3">
-<summary>6.3 notes.js contract  <em onclick="js_linkify.fold_close_open_toggle(event, 2);" class="em_fold" style="float: right; margin-left: 2em; visibility: hidden;">▶◀</em>&nbsp;<em onclick="js_linkify.copy_container_text(event); return false;" title="● copy TITLE into NOTE INPUT below
+<summary>6.3 NOTES.js contract  <em onclick="js_linkify.fold_close_open_toggle(event, 2);" class="em_fold" style="float: right; margin-left: 2em; visibility: hidden;">▶◀</em>&nbsp;<em onclick="js_linkify.copy_container_text(event); return false;" title="● copy TITLE into NOTE INPUT below
 &amp;
 ● copy TEXT to CLIPBOARD" class="em_copy" style="float:right; margin-left: 2em;">⬜</em>&nbsp;<em onclick="js_linkify.toggle_check(event); return false;" title="✓
  check
@@ -946,11 +946,11 @@ Recommended migration template:
 <boxd></boxd>
 <boxu></boxu>
 <boxm> js_MODEL.js</boxm>
-<boxm> - delegates to notes.js</boxm>
+<boxm> - delegates to NOTES.js</boxm>
 <boxm> - no DOM, no render logic</boxm>
 <boxd></boxd>
 <boxu></boxu>
-<boxm> notes.js</boxm>
+<boxm> NOTES.js</boxm>
 <boxm> - becomes the pure note-domain model</boxm>
 <boxm> - no UI logic</boxm>
 <boxm> - preserves deleted queue functions</boxm>
@@ -989,10 +989,10 @@ in a disciplined GVim workflow without losing traceability.
 The critical mapping to keep from breaking the app:
 <boxu></boxu>
 <boxm> - editing state → js_CNTRL.js</boxm>
-<boxm> - data state → notes.js</boxm>
+<boxm> - data state → NOTES.js</boxm>
 <boxm> - DOM rendering → js_notes.js + js_VIEW.js</boxm>
 <boxm> - bootstrap glue → js_details.js</boxm>
-<boxm> - deleted-note queue cleanup → notes.js</boxm>
+<boxm> - deleted-note queue cleanup → NOTES.js</boxm>
 <boxd></boxd>
  
 </pre>

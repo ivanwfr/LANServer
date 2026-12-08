@@ -224,9 +224,7 @@ log_X(Y+"→ nArray.length...\t["+ nArray.length     +"]");
     /*}}}*/
     /* WRITE FILE {{{*/
     try {
-        let notes = nArray;
-
-        fs.writeFileSync(notes_file, JSON.stringify(notes, null, 2), "utf-8");
+        fs.writeFileSync(notes_file, JSON.stringify(nArray, null, 2), "utf-8");
         consumed_by = "notes_updated("+ Object.keys(nArray).length +" nArray) ● "+ new Date( Date.now() ).toLocaleString();
 
         server0_log.writeHead(response, caller, 200, { "Content-Type": "application/json; charset=UTF-8" });

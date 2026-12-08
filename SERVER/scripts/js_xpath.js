@@ -1,9 +1,9 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_xpath.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261101:16h:49) │
+//│ js_xpath.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261207:13h:48) │
 //└────────────────────────────────────────────────────────────────────────────┘
-/* IMPORT {{{*/
+// ⚠ IMPORT {{{
 
-/*}}}*/
+//}}}
 let js_xpath = (function() { /* eslint-disable-line no-unused-vars */
 /*➔ get_nodeXPath {{{*/
 let get_nodeXPath = function(node)
@@ -166,5 +166,7 @@ return {  name : "js_xpath"
 };
 /*}}}*/
 })();
+//⚠ EXPORT {{{*/
 export { js_xpath }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
 window . js_xpath = js_xpath;
+//}}}

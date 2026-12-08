@@ -1,52 +1,38 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_MODEL.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261109:21h:22) │
-//├────────────────────────────────────────────────────────────────────────────┤
-//│{{{
-//| SKELETON FOR SERVER/scripts/notes.js
-//│}}}
+//│ js_MODEL.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261207:22h:01) │
 //└────────────────────────────────────────────────────────────────────────────┘
-// IMPORT {{{
+// DOC {{{
+// SKELETON FOR SERVER/scripts/js_NOTES.js
+//}}}
+// ⚠ IMPORT {{{
 
 /* eslint-disable no-unused-vars */
 /* eslint-disable object-shorthand */
 
-/* globals  js_log    */
-                         //┌─────────────┐
-/* exported js_MODEL  */ //│ ● Model     │
-/* -------- js_VIEW   */ //│ - View      │
-/* globals  js_CNTRL  */ //│ - Controler │
-                         //└─────────────┘
-/* globals    notes   */
-/* globals js_details */
-/* globals js_notes   */
+/* exported MODEL       */
+/* globals  CNTRL       */
+/* globals  N_FETCH     */
+/* globals  N_PROXY     */
+/* globals  js_log      */
+import {    N_FETCH     } from "./js_NOTES.js"  // (1)
+import {    N_PROXY     } from "./js_NOTES.js"  // get_nArray
+import {    js_log      } from "./js_log.js"
 
-//port { js_CNTRL   } from "./js_CNTRL.js"
-//port { js_MODEL   } from "./js_MODEL.js"
-//port { js_VIEW    } from "./js_VIEW.js"
-//port { js_boxing  } from "./js_boxing.js"
-//port { js_folds   } from "./js_folds.js"
-//port { js_input   } from "./js_input.js"
-//port { js_linkify } from "./js_linkify.js"
-import { js_log     } from "./js_log.js"
-import { js_details } from "./js_details.js"
-//port { js_store   } from "./js_store.js"
-//port { js_ticker  } from "./js_ticker.js"
-//port { js_xpath   } from "./js_xpath.js"
-import { notes      } from "./notes.js"
-
+// (1) load_saved_notes
+//     onclick_SAVE
+//     note_4_onclick_check
+//     note_5_onclick_edit_text_index
+//     note_6_onclick_delete
 //}}}
-const js_MODEL   = (function()
-{
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ ◯  INTERNING ● SERVER/scripts/js_log.js
-//└────────────────────────────────────────────────────────────────────────────┘
-const MODULE = "%c⭐🟣 MODEL\t\t● "; const CALLING = "%c ☎ CALLING\t";
+let MODEL   = (function() {
+// ⚠ INTERN log {{{
+const MODULE = "%c🟤MODEL\t\t● ";
 let log_this = false;
 let tag_this = false || log_this;
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "js_MODEL"
+js_log.register( { module_name : "MODEL"
                  , module_num  : 1
                  , log_this_fn : (state) => log_this = state
                  , tag_this_fn : (state) => tag_this = state } );
@@ -66,123 +52,85 @@ let [b_0,b_1,b_2,b_3,b_4,b_5,b_6 ,b_7,b_8,b_9] = js_log.b_X;
 let [lb0,lb1,lb2,lb3,lb4,lb5,lb6 ,lb7,lb8,lb9] = js_log.lbX;
 let [lf0,lf1,lf2,lf3,lf4,lf5,lf6 ,lf7,lf8,lf9] = js_log.lfX;
 
+let LBB = lbB+lf1+"; background-color: #630; border: 3px inset #A50;";
 /* eslint-enable  no-unused-vars */
 //}}}
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ PRIVATE
-    //└────────────────────────────────────────────────────────────────────────┘
-
-
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ PUBLIC
-    //└────────────────────────────────────────────────────────────────────────┘
-    /*  save    ● note_1_onclick_save {{{*/
-    let save    = function( payload )
-    {
-let caller = "save";
-if(tag_this) log(MODULE  + caller+"(payload "+ JSON.stringify(payload) +")", lbB+lf1);
-if(log_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-
-if(log_this) log(CALLING + "notes.note_1_onclick_save(payload)"            , lbB+lf1); // SERVER/scripts/notes.js
-        notes.note_1_onclick_save( { type: "payload", ...payload } );
-    };
-    /*}}}*/
-    /*  edit    ● CALLS js_details.note_5_onclick_edit {{{*/
-    let edit    = function( noteId )
-    {
-let caller = "edit";
-if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")"   , lbB+lf1);
-
-if(log_this) log(CALLING + "js_details.note_5_onclick_edit", lbB+lf1);
-        let e = {};
-        let index = parseInt( noteId );
-        js_details.note_5_onclick_edit(e, index);
-    };
-    /*}}}*/
-    /*  remove  ● note_6_onclick_delete {{{*/
-    let remove  = function( noteId )
-    {
-//{{{
-let caller = "remove";
-if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")", lbB+lf1);
-
-if(log_this) log(CALLING + "notes.note_6_onclick_delete", lbB+lf1);
 //}}}
-        notes.note_6_onclick_delete({}, noteId );
-    };
-    /*}}}*/
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ MVC MIGRATION: load ● delegates to notes.load_notes
-    //└────────────────────────────────────────────────────────────────────────┘
-/*_ load {{{*/
-    let load = function()
+    /*● onload    ● N_FETCH.load_saved_notes {{{*/
+    let onload = function()
     {
-//log {{{
-let caller = "load";
-if(tag_this) log(MODULE  + caller              , lbB+lf1);
-
-if(log_this) log(CALLING + "notes.load_notes()", lbB+lf1); // SERVER/scripts/notes.js
+// ⚠ log {{{
+let caller = "onload";
+if(tag_this) log(MODULE  + caller              , LBB);
 //}}}
-        let promise = notes.load_notes();
+        let promise = N_FETCH.load_saved_notes();
+// ⚠ log {{{
 if(log_this) log("promise:", promise);
+//}}}
         return promise;
     };
     /*}}}*/
-    /*_ get_nArray {{{*/
-    let prev_call_notes_length;
-    let get_nArray = function()
+    /*● save    ● N_PROXY.onclick_SAVE {{{*/
+    let save    = function( payload )
     {
-if(log_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-        let nArray = notes.get_nArray();
-//log (debounced) {{{
-if(nArray.length != prev_call_notes_length)
-{
-    prev_call_notes_length = nArray.length;
-
-//log {{{
-let caller = "get_nArray";
-if(log_this) log(MODULE  + caller              , lbB+lf1);
-
-if(log_this) log(CALLING+"notes.get_nArray() ➔ "+ nArray.length+" notes", lbB+lf1); // SERVER/scripts/notes.js
+// ⚠ log {{{
+let caller = "save";
+if(tag_this) log(MODULE  + caller+"(payload "+ JSON.stringify(payload) +")", LBB);
 //}}}
-}
-//}}}
-        return nArray;
+        N_PROXY.onclick_SAVE( payload );
     };
     /*}}}*/
+    /*● check   ● N_PROXY.note_4_onclick_check {{{*/
     let check = function(e, noteId)
     {
-//log {{{
+// ⚠ log {{{
 let caller = "check";
-if(tag_this) log(MODULE  + caller+"(noteId "+noteId+")"                     , lbB+lf1);
-
-if(log_this) log(CALLING+"notes.note_4_onclick_check("+e.type+","+noteId+")", lbB+lf1); // SERVER/scripts/notes.js
+if(tag_this) log(MODULE  + caller+"(noteId "+noteId+")"                     , LBB);
 //}}}
-        let promise = notes.note_4_onclick_check(e, noteId);
+        let promise = N_PROXY.note_4_onclick_check(e, noteId);
+// ⚠ log {{{
 if(log_this) log("promise:", promise);
+//}}}
     };
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ PUBLIC
-    //└────────────────────────────────────────────────────────────────────────┘
-    // return  ● edit ● save ● remove {{{
-    return { edit
+    /*}}}*/
+    /*● edit    ● N_PROXY.note_5_onclick_edit {{{*/
+    let edit    = function( noteId )
+    {
+// ⚠ log {{{
+let caller = "edit";
+if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")"   , LBB);
+//}}}
+        let index  = parseInt( noteId );
+        let nArray = N_PROXY.get_nArray();
+        N_PROXY.note_5_onclick_edit_text_index(nArray[index].text, index);
+    };
+    /*}}}*/
+    /*● remove  ● N_PROXY.note_6_onclick_delete {{{*/
+    let remove  = function( noteId )
+    {
+// ⚠ log {{{
+let caller = "remove";
+if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")", LBB);
+//}}}
+        N_PROXY.note_6_onclick_delete({}, noteId );
+    };
+    /*}}}*/
+// ⚠ PUBLIC {{{
+    return { name: "MODEL"
+        ,    edit
+        //┌────────────────────────────────────────────────────────────────────┐
         ,    save
+        //│  CNTRL.SM_STATE1_IDLE ← BUS.on(VIEW_SAVE_NOTE, js_CNTRL_on_EVENT2_SAVE_NOTE);
+        //└────────────────────────────────────────────────────────────────────┘
         ,    remove
 
         //┌────────────────────────────────────────────────────────────────────┐
         //│ MVC MIGRATION
         //└────────────────────────────────────────────────────────────────────┘
-        , load
-        , get_nArray
+        , onload
         , check
     };
-    //}}}
-
-
+//}}}
 })();
-export { js_MODEL }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
-window . js_MODEL = js_MODEL;
+export { MODEL }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
+window . MODEL = MODEL;

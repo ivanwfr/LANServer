@@ -1,7 +1,7 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ url_to_href.js                                       ● _TAG (261111:19h:14)
+//│ js_HREF.js  ● shared with client-side scripts    ● _TAG (261207:15h:27)
 //└────────────────────────────────────────────────────────────────────────────┘
-let url_to_href = (function() {
+let js_HREF = (function() {
 //{{{
 let   basename;
 let   a_href_to_html_array = [];
@@ -9,7 +9,7 @@ let   a_href_to_html_array = [];
 /*● line_url_to_href {{{*/
 let line_url_to_href = function(line, dir_href)
 {
-//if(dir_href) console.log("url_to_href.line_url_to_href("+dir_href+")");
+//if(dir_href) console.log("js_HREF.line_url_to_href("+dir_href+")");
 // log {{{
     let href
         = (typeof document != "undefined")
@@ -106,7 +106,8 @@ let line_url_to_href = function(line, dir_href)
 //console.log(  "\nline=["+line+"]");
 //console.log(    "path=["+path+"]");
 //console.log(    "basename=["+basename+"]");
-            if( basename ) {
+            if( basename && !basename.toUpperCase().startsWith("URL") )
+            {
                 let p
                     = (path.startsWith("./") ? path.substr(2) : path);
 //console.log("p=["+p+"]");
@@ -272,9 +273,9 @@ let parse_sub_folders = function(href, root, folder, path)
 /*{{{ SAMPLE LINKS
 
     basename =
-                   js_linkify.js
-           scripts/js_linkify.js
-    SERVER/scripts/js_linkify.js
+                   js_HREF.js
+           scripts/js_HREF.js
+    SERVER/scripts/js_HREF.js
     /USR/ivan/VIM/mapKeys.func.vim
                   mapKeys.func.vim
 
@@ -366,12 +367,12 @@ let line_match_supported_extension = function(l_trim)
 };
 /*}}}*/
 //● PUBLIC {{{
-    return { name: "url_to_href"
+    return { name: "js_HREF"
         ,    line_url_to_href
         ,    line_match_supported_extension
         ,    basename_clear: () => basename = ""
     };
 //}}}
 })();
-globalThis.url_to_href  = url_to_href;
-try { module.exports = url_to_href; } catch(ex) { /*console.log(ex.message);*/ /*console.trace();*/ } /* eslint-disable-line no-unused-vars */
+globalThis.js_HREF   = js_HREF;
+try { module.exports = js_HREF; } catch(ex) { /*console.log(ex.message);*/ /*console.trace();*/ } /* eslint-disable-line no-unused-vars */

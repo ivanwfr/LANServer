@@ -1,7 +1,7 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_boxing.js                                           _TAG (261114:18h:01)
+//│ js_VBOX.js                                           ● _TAG (261207:14h:47)
 //└────────────────────────────────────────────────────────────────────────────┘
-// doc {{{
+// DOC {{{
 //┌────────────────────────────────────────────────────────────────────────────┐
 //│ BOXING text content and  Markdown table into HTML Handles:
 //│ - Header row and separator row (|---|---|)
@@ -13,28 +13,28 @@
 //│ ● @see SERVER/style/to_html.css
 //└────────────────────────────────────────────────────────────────────────────┘
 //}}}
-/* IMPORT {{{*/
+// ⚠ IMPORT {{{
 
-/* globals js_linkify */
-/* globals js_log   */
-/* globals js_md    */
-/* globals js_xpath */
+/* exported VBOX        */
+/* globals  js_LINK     */
+/* globals  js_log      */
+/* globals  js_md       */
+/* globals  js_xpath    */
+import {    js_LINK     } from "./js_LINK.js"
+import {    js_log      } from "./js_log.js"
+import {    js_md       } from "./js_md.js"
+import {    js_xpath    } from "./js_xpath.js"
 
-import {   js_linkify } from "./js_linkify.js"
-import {   js_log     } from "./js_log.js"
-import {   js_md      } from "./js_md.js"
-import {   js_xpath   } from "./js_xpath.js"
-
-/*}}}*/
-let js_boxing = (function() {
-// INTERN log {{{
-const MODULE = "%c⭐🟣 js_boxing\t\t● ";
+//}}}
+let VBOX = (function() {
+// ⚠ INTERN log {{{
+const MODULE = "%c🔴VBOX\t\t● ";
 let log_this = false;
 let tag_this = false || log_this; /* eslint-disable-line no-unused-vars */
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "js_boxing"
+js_log.register( { module_name : "VBOX"
                  , module_num  : 0
                  , log_this_fn : (state) => log_this = state
                  , tag_this_fn : (state) => tag_this = state } );
@@ -54,32 +54,34 @@ let [b_0,b_1,b_2,b_3,b_4,b_5,b_6 ,b_7,b_8,b_9] = js_log.b_X;
 let [lb0,lb1,lb2,lb3,lb4,lb5,lb6 ,lb7,lb8,lb9] = js_log.lbX;
 let [lf0,lf1,lf2,lf3,lf4,lf5,lf6 ,lf7,lf8,lf9] = js_log.lfX;
 
+let LBB = lbB+lf2+"; background-color: #000; border: 3px inset #800;";
 /* eslint-enable  no-unused-vars */
 //}}}
 //}}}
 /*● onload {{{*/
-const DATA_ATTR_JS_BOXING = "data-js_boxing";
+const DATA_ATTR_JS_VBOX = "data-VBOX";
 
 let onload = function(e) /* eslint-disable-line no-unused-vars */
 {
 let caller = "onload";
-if(log_this) log(MODULE+caller, lbB);
+if(log_this) log(MODULE+caller, LBB);
 if(log_this) log("✔ document.readyState=["+document.readyState+"]");
+if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 
     // GUARD CHECK: ALREADY  FORMATTED {{{
-    let value = document.body.getAttribute( DATA_ATTR_JS_BOXING );
+    let value = document.body.getAttribute( DATA_ATTR_JS_VBOX );
     if( value ) {
-        log("...ALREADY FORMATTED:  "+DATA_ATTR_JS_BOXING+"=["+value+"]");
+        log("...ALREADY FORMATTED:  "+      DATA_ATTR_JS_VBOX+"=["+value+"]");
         return;
     }
     //}}}
 
     document.body.innerHTML = text_to_HTML( document.body.textContent );
 
-    document.body.setAttribute(DATA_ATTR_JS_BOXING, "client-side");
+    document.body.setAttribute(             DATA_ATTR_JS_VBOX, "client-side");
 
     //┌────────────────────────────────────────────────────────────────────────┐
-    //│ RELOAD AN HTML EMBEDDED CONTENT
+    //│ RELOAD as AN HTML formated CONTENT
     //└────────────────────────────────────────────────────────────────────────┘
     let url = new URL(window.location.href);
     if(!url.searchParams.has("to_html"))
@@ -101,7 +103,7 @@ const HEX_25A0  = "\u25A0"; // ■
 let text_to_HTML = function(data_in)
 {
 let caller = "text_to_HTML";
-if(log_this) log(MODULE+caller, lbB);
+if(log_this) log(MODULE+caller, LBB);
     // TRACK CODE-SECTION LINES ● get page header offset to first file content {{{
     let last_BOXD_index;
     let in_code = {};
@@ -109,7 +111,7 @@ if(log_this) log(MODULE+caller, lbB);
     let first_closing_vim_fold = data_in.indexOf("\n}}");
     if( first_closing_vim_fold > 0) {
         recently_visited_header_lines
-            = data_in.substr(0, first_closing_vim_fold).split("\n").length;
+            = data_in.substr(0, first_closing_vim_fold).split("\n").length-1;
     }
     //}}}
     // FILTER ● file name related {{{
@@ -119,8 +121,8 @@ if(log_this) log(MODULE+caller, lbB);
         .  path
         .  match(/([^\/?#]*)(?:[?#]|$)/)?.[1] ?? "";  // strip any query or fragment
 
-    // CODE-PAGE
-    if(   js_linkify.line_match_supported_extension( file_name )
+    // JS CODE-PAGE
+    if(   js_LINK.line_match_supported_extension( file_name )
        && file_name.match(/\.js$/)
       ) {
         in_code.code_page = file_name;
@@ -134,7 +136,7 @@ if(log_this) log(MODULE+caller, lbB);
     //}}}
     // LINE FILTER {{{
     let data_out = "";
-    let    lines = data_in.split("\n");
+    let    lines = data_in.trim().split("\n");
     for(let i = 0; i < lines.length; ++i)
     {
         // PAGE LINE #i {{{
@@ -184,13 +186,18 @@ if(log_this) log("%c"+l, "background-color: #008;");//FIXME
             l =     l.  replace(/ *\/[\/\\*] *(┌.*$)/g, "<BOXU>$1</BOXU>"); // BOX UP
             l =     l.  replace(/ *\/[\/\\*] *(│.*$)/g, "<BOXM>$1</BOXM>"); // BOX MIDDLE
             l =     l.  replace(/ *\/[\/\\*] *(├.*$)/g, "<BOXM>$1</BOXM>"); // BOX SEP
+            l =     l.  replace(/ *\/[\/\\*] *(┬.*$)/g, "<BOXM>$1</BOXM>"); // BOX SEP
             l =     l.  replace(/ *\/[\/\\*] *(┼.*$)/g, "<BOXM>$1</BOXM>"); // BOX SEP
+            l =     l.  replace(/ *\/[\/\\*] *(┴.*$)/g, "<BOXM>$1</BOXM>"); // BOX SEP
             l =     l.  replace(/ *\/[\/\\*] *(┤.*$)/g, "<BOXM>$1</BOXM>"); // BOX SEP
             l =     l.  replace(/ *\/[\/\\*] *(└.*$)/g, "<BOXD>$1</BOXD>"); // BOX DOWN
 
-            if( l.includes("BOX") )
-                l = l.  replace(       /[└┘┌┐│─├┼┤]+/g, "" /*HTML_NBSP*/ ); // UTF-8 BOXING
-
+            if( l.includes("BOX") ) {
+              //l = l.  replace(             /[├ ┼ ┤]+/g, " "/*HTML_NBSP*/ ); // UTF-8 BOXING
+              //l = l.  replace(       /[└┘┌┐│─├┬┼┴┤]+/g, "" /*HTML_NBSP*/ ); // UTF-8 BOXING
+                l = l.  replace(             /[├ ┼ ┤]/g , " "/*HTML_NBSP*/ ); // UTF-8 BOXING // not collapsed
+                l = l.  replace(       /[└┘┌┐│─├┬┼┴┤]/g , "" /*HTML_NBSP*/ ); // UTF-8 BOXING
+            }
             //┌────────────────────────────────────────────────────────────────┐
             //│ Handle BOXD [last_of_group] not followed by a following BOXU
             //│ by altering last buffered line containing a BOXD at index
@@ -352,7 +359,7 @@ if(/*tag_this &&*/ !in_code.code_page && in_code.top_line)//FIXME
     // return a TO-HTML-PRE container {{{
 
     //┌────────────────────────────────────────────────────────────────────────┐
-    //│ ● tag recently_visited section ● @see js_linkify.url_to_href decorating
+    //│ ● tag recently_visited section ● @see js_LINK.js_HREF decorating
     //└────────────────────────────────────────────────────────────────────────┘
     data_out  = data_out.replace(/<pre>/, "<pre id='recently_visited'>");
 
@@ -374,33 +381,33 @@ const PAT_VCLOSE                = "\\}\\}\\}";
 const PAT_BLOC                  = "(.*)"     ; // CAPTURING BLOC
 
 //... REGEX
-const RGX_VOPEN_AND_VCLOSE_LINE = new RegExp(PAT_VOPEN    + PAT_BLOC   + PAT_VCLOSE      ); // line contains both  VIM_FOLDs .. remove both
-const RGX_VOPEN_OR__VCLOSE_LINE = new RegExp(PAT_VOPEN    +   "|"      + PAT_VCLOSE      ); // line contains     a VIM_FOLD  .. filter
-const RGX_VOPEN_LINE            = new RegExp(PAT_BLOC     + PAT_VOPEN  + PAT_BLOC        ); // line contains open  VIM_FOLD  .. replace
-const RGX_VCLOSE_LINE           = new RegExp(PAT_BLOC     + PAT_VCLOSE + PAT_BLOC        ); // line contains close VIM_FOLD  .. replace
+const RGX_VOPEN_AND_VCLOSE_LINE = new RegExp(PAT_VOPEN + PAT_BLOC   + PAT_VCLOSE); // line contains both  VIM_FOLDs .. remove both
+const RGX_VOPEN_OR__VCLOSE_LINE = new RegExp(PAT_VOPEN +   "|"      + PAT_VCLOSE); // line contains     a VIM_FOLD  .. filter
+const RGX_VOPEN_LINE            = new RegExp(PAT_BLOC  + PAT_VOPEN  + PAT_BLOC  ); // line contains open  VIM_FOLD  .. replace
+const RGX_VCLOSE_LINE           = new RegExp(PAT_BLOC  + PAT_VCLOSE + PAT_BLOC  ); // line contains close VIM_FOLD  .. replace
 
 //... REPLACEMENT
-const RPL_VOPEN_AND_VCLOSE_LINE = "{{ {$1} }}"                                                       ; // remove both surrounding folds
+const RPL_VOPEN_AND_VCLOSE_LINE = "{{ {$1} }}"                                   ; // remove both surrounding folds
 const RPL_VCLOSE_LINE = ""
-    + "$1 $2</pre></details>"                                                // vim close => OPEN  details+summary
+    + "$1 $2</pre></details>"                                                      // vim close => OPEN  details+summary
 //  + "<!-- vim_fold_close='_MD_HEAD_LEVEL_' -->"
 ;
 const RPL_SUMMARY_TTL_LNU = ""
 //  + "<!-- vim_fold_open ='_MD_HEAD_LEVEL_' -->"
-    + "<details><summary title='_TTL_' data-badge='_LNU_'>$1 $2</summary><pre>" // vim open  => CLOSE details
+    + "<details><summary title='_TTL_' data-badge='_LNU_'>$1 $2</summary><pre>"    // vim open  => CLOSE details
 ;
 //}}}
 let vim_fold_level= 0;
 let vim_fold_line = function(l_in, file, l_num)
 {
 
-    let l = l_in.replace(RGX_VOPEN_AND_VCLOSE_LINE, RPL_VOPEN_AND_VCLOSE_LINE) // BOTH FIRST
+    let l = l_in.replace(RGX_VOPEN_AND_VCLOSE_LINE, RPL_VOPEN_AND_VCLOSE_LINE)     // BOTH FIRST
         .    replace(RGX_VOPEN_LINE               , RPL_SUMMARY_TTL_LNU      )
         .    replace(                  /_TTL_/    , "line number "+l_num     )
-        .    replace(                  /_LNU_/    , file +" line "+l_num     ) // SERVER/style/to_html.css
+        .    replace(                  /_LNU_/    , file +" line "+l_num     )     // SERVER/style/to_html.css
         .    replace(RGX_VCLOSE_LINE              , RPL_VCLOSE_LINE          )
     ;
-    // [data-basename] ● @see js_linkify.linkify_file_pathes {{{
+    // [data-basename] ● @see js_LINK.linkify_file_pathes {{{
     if( l_in.includes("basename") )
     {
         //......................./00000000000000000000000000000000/
@@ -428,12 +435,11 @@ let vim_fold_line = function(l_in, file, l_num)
     return l;
 };
 /*}}}*/
-    // return {{{
-    return { name: "js_boxing"
-        ,    onload
-    };
-    //}}}
+// ⚠ PUBLIC {{{
+return { name: "VBOX"
+    ,    onload
+};
+//}}}
 })();
-try { module.exports = js_boxing; } catch(ex) {} /* eslint-disable-line no-unused-vars */ /* eslint-disable-line no-empty */
-export { js_boxing }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
-window.js_boxing     = js_boxing;
+export { VBOX }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
+window.VBOX     = VBOX;

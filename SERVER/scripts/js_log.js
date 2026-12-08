@@ -1,13 +1,13 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_log.js        ● $APROJECTS/LANServer/SERVER       ● _TAG (261113:18h:00)
+//│ js_log.js        ● $APROJECTS/LANServer/SERVER       ● _TAG (261207:02h:18)
 //└────────────────────────────────────────────────────────────────────────────┘
-/* IMPORT {{{*/
+// ⚠ IMPORT {{{
 
-/* globals  js_store */
-/* exported js_log   */
+/* exported js_log      */
+/* globals  js_store    */
+import {    js_store    } from "./js_store.js"
 
-import { js_store   } from "./js_store.js"
-/*}}}*/
+//}}}
 let js_log = (function()
 {
 //┌────────────────────────────────────────────────────────────────────────────┐
@@ -74,10 +74,12 @@ let log = console.log;
 let logging = function(state, name="", _caller="")
 {
     // GET
-    if(typeof state == "undefined")
+    if(state == undefined)
     {
-        log("%c⭐ logging:%c"+(js_store.localStorage_getItem( LOGGING_KEY ) || "NONE"), lbB, lbB+lf3);
-        return;
+        state = js_store.localStorage_getItem( LOGGING_KEY );
+        if(!name)
+            log("%c⭐ logging:%c"+(state || "NONE"), lbB, lbB+lf3);
+        return state;
     }
     // SET
     if(!registered_modules_sorted) registered_modules_sort();
@@ -89,24 +91,27 @@ let logging = function(state, name="", _caller="")
         if(log_this_fn && (!name || (module_name == name)) )
         {
             registered_modules[i].logging = state;
-            log_this_fn( state );
+            log_this_fn( state ); if(state) tag_this_fn( state );   // tagging: set ● but no unset
             notified += " "+b_X[module_num % 10]+" "+module_name;
         }
     }
-    log("%c ★ logging notified "+(notified || "NONE"), lb0+lf2);
+    log("%c ★ logging notified( "+state+" ) "+(notified || "NONE"), lb0+lf2);
 
     // SAVE to localStorage
     if(_caller != "load_logging_modules") save_logging_modules();
+    return state;
 };
 /*}}}*/
 /*_ tagging {{{*/
 let tagging = function(state, name="", _caller="")
 {
     // GET
-    if(typeof state == "undefined")
+    if(state == undefined)
     {
-        log("%c⭐ tagging:%c"+(js_store.localStorage_getItem( TAGGING_KEY ) || "NONE"), lbB, lbB+lf3);
-        return;
+        state = js_store.localStorage_getItem( TAGGING_KEY );
+        if(!name)
+            log("%c⭐ tagging:%c"+(state || "NONE"), lbB, lbB+(state ? lf3:lf8));
+        return state;
     }
     // SET
     if(!registered_modules_sorted) registered_modules_sort();
@@ -124,10 +129,11 @@ let tagging = function(state, name="", _caller="")
         }
 
     }
-    log("%c ★ tagging notified "+(notified || "NONE"), lb0+lf4);
+    log("%c ★ tagging notified( "+state+" ) "+(notified || "NONE"), lb0+lf4);
 
     // SAVE to localStorage
     if(_caller != "load_logging_modules") save_logging_modules();
+    return state;
 };
 /*}}}*/
 /*○ save_logging_modules {{{*/
@@ -299,6 +305,7 @@ let get_src_link = function(lvl=3)
     else       return get_src_link_line(line);
 };
 /*}}}*/
+/*● get_caller {{{*/
 let get_caller = function()
 {
 //g("1. "+get_src_link(1).replace(/.*\/(.*)/, "$1"));
@@ -307,6 +314,7 @@ let get_caller = function()
 return    get_src_link(3).replace(/.*\/(.*)/, "$1") ;
 
 };
+/*}}}*/
 /*_ get_src_link_line {{{*/
 let get_src_link_line = function(line)
 {
@@ -459,15 +467,26 @@ return { name: "js_log"
     ,    lbB         // BIG
 
     // DEBUGGER
-    , tag_MVC: (state=true) => {
-        tagging(state,"js_MODEL"    );
-        tagging(state,"js_VIEW"     );
-        tagging(state,"js_CNTRL"    );
-        tagging(state,"js_BUS"      );
-//      tagging(state,"notes"       );
-//      tagging(state,"js_notes"    );
-//      tagging(state,"js_details"  );
+    , tag_MVC: (state) => {
+        if(state == undefined) state = !tagging(state,"MODEL"  ); // DEFAULTS TO TOGGLE
+        tagging(state,"BUS"      );
+        tagging(state,"CNTRL"    );
+        tagging(state,"MODEL"    );
+        tagging(state,"N_ARRAY"  );
+        tagging(state,"N_FETCH"  );
+        tagging(state,"N_PROXY"  );
+        tagging(state,"VIEW"     );
+        return state;
     }
+    , tag_NOTES: (state) => {
+        if(state == undefined) state = !tagging(state,"N_PROXY"); // DEFAULTS TO TOGGLE
+        tagging(state,"BUS"      );
+        tagging(state,"N_ARRAY"  );
+        tagging(state,"N_FETCH"  );
+        tagging(state,"N_PROXY"  );
+        return state;
+    }
+
 };
 //}}}
 })();

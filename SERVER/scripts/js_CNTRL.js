@@ -1,58 +1,59 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_CNTRL.js        ● $APROJECTS/LANServer/SERVER     ● _TAG (261114:20h:14)
-//├────────────────────────────────────────────────────────────────────────────┤
-//│ Here is a minimal, clutter-free implementation of                          │
-//│ a State Machine using an **IIFE** pattern:                                 │
-//│                                                                            │
-//│ It uses a finite state machine table where each                            │
-//│ state defines allowed transitions, target next states,                     │
-//│ and optional async side-effects (like calls to `js_MODEL` or `GUI`)        │
+//│ js_CNTRL.js        ● $APROJECTS/LANServer/SERVER     ● _TAG (261208:00h:40)
 //└────────────────────────────────────────────────────────────────────────────┘
-// IMPORT {{{
+/*{{{ DOC ● Leo AI
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ Here is a minimal, clutter-free implementation of
+//│ a State Machine using an **IIFE** pattern:
+//│
+//│ It uses a finite state machine table where each
+//│ state defines allowed transitions, target next states,
+//│ and optional async side-effects (like calls to `MODEL` or `GUI`)
+//└────────────────────────────────────────────────────────────────────────────┘
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ LIST OF `BUS.on` HANDLED MESSAGES:
+//│ ● VIEW_SELECT_NOTE
+//│ ● VIEW_SAVE_NOTE
+//│ ● VIEW_DELETE_NOTE
+//│ ● N_FETCH_NOTES_LOADED
+//└────────────────────────────────────────────────────────────────────────────┘
+}}}*/
+// ⚠ IMPORT {{{
 
-/* eslint-disable no-unused-vars */
-/* eslint-disable object-shorthand */
-/* eslint-disable dot-notation */
+// eslint-disable no-unused-vars */
+// eslint-disable object-shorthand */
+// eslint-disable dot-notation */
 
-/* globals  js_log    */
-
-/* globals js_boxing  */
-/* globals js_md      */
-/* globals js_linkify */
-/* globals js_details */
-/* globals js_folds   */
-
-/* globals  js_MODEL  */
-/* globals  js_VIEW   */
-/* exported js_CNTRL  */
-/* globals  js_BUS    */
-
-import { js_MODEL   } from "./js_MODEL.js"
-import { js_VIEW    } from "./js_VIEW.js"
-//port { js_CNTRL   } from "./js_CNTRL.js"
-import { js_BUS     } from "./js_BUS.js"
-import { js_boxing  } from "./js_boxing.js"
-import { js_md      } from "./js_md.js"
-import { js_folds   } from "./js_folds.js"
-//port { js_input   } from "./js_input.js"
-import { js_linkify } from "./js_linkify.js"
-import { js_details } from "./js_details.js"
-import { js_log     } from "./js_log.js"
-//port { js_notes   } from "./js_notes.js"
-//port { js_store   } from "./js_store.js"
-//port { js_ticker  } from "./js_ticker.js"
-//port { js_xpath   } from "./js_xpath.js"
-//port { notes      } from "./notes.js"
+/* exported CNTRL       */
+/* globals  BUS         */
+/* globals  MODEL       */
+/* globals  N_ARRAY     */
+/* globals  N_PROXY     */
+/* globals  VBOX        */
+/* globals  VFOLD       */
+/* globals  VIEW        */
+/* globals  js_LINK     */
+/* globals  js_log      */
+import {    BUS         } from "./js_BUS.js"
+import {    MODEL       } from "./js_MODEL.js"
+import {    N_ARRAY     } from "./js_NOTES.js"
+import {    N_PROXY     } from "./js_NOTES.js"
+import {    VBOX        } from "./js_VBOX.js"
+import {    VFOLD       } from "./js_VFOLD.js"
+import {    VIEW        } from "./js_VIEW.js"
+import {    js_LINK     } from "./js_LINK.js"
+import {    js_log      } from "./js_log.js"
 
 //}}}
-const js_CNTRL     = (function() {
-// INTERN log {{{
-/* eslint-disable no-unused-vars */
-const MODULE = "%c⭐🟣 CNTRL\t\t● ";
+let CNTRL     = (function() {
+// ⚠ INTERN log {{{
+const MODULE = "🟠%cCNTRL\t";
 let log_this = false;
 let tag_this = false || log_this;
+//{{{
+/* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "js_CNTRL"
+js_log.register( { module_name : "CNTRL"
                  , module_num  : 3
                  , log_this_fn : (state) => log_this = state
                  , tag_this_fn : (state) => tag_this = state } );
@@ -72,245 +73,264 @@ let [b_0,b_1,b_2,b_3,b_4,b_5,b_6 ,b_7,b_8,b_9] = js_log.b_X;
 let [lb0,lb1,lb2,lb3,lb4,lb5,lb6 ,lb7,lb8,lb9] = js_log.lbX;
 let [lf0,lf1,lf2,lf3,lf4,lf5,lf6 ,lf7,lf8,lf9] = js_log.lfX;
 
+let LBB = lbB+lb0+lf3+"; border: 1px solid #840;";
 /* eslint-enable  no-unused-vars */
 //}}}
-// INTERN js_BUS {{{
-const EVENT1_SELECT_NOTE   = js_BUS.EVENT1_SELECT_NOTE;
-const EVENT2_SAVE_NOTE     = js_BUS.EVENT2_SAVE_NOTE  ;
-const EVENT3_DELETE_NOTE   = js_BUS.EVENT3_DELETE_NOTE;
-const EVENT4_CANCEL        = js_BUS.EVENT4_CANCEL     ;
 //}}}
-// 🟤🔴🟠🟡 STATE {{{
-const STATE1_IDLE        = "STATE1_IDLE";
-const STATE2_EDITING     = "STATE2_EDITING";
-const STATE3_SAVING      = "STATE3_SAVING";
-const STATE4_DELETING    = "STATE4_DELETING";
+// ⚠ INTERN BUS EVENTS {{{
+const {       CNTRL_STATE_CHANGED
+      ,       VIEW_SELECT_NOTE
+      ,       VIEW_SAVE_NOTE
+      ,       VIEW_DELETE_NOTE
+    //,       N_FETCH_NOTES_LOADED
+    //,       EVENT5_CANCEL
+      } = BUS.EVENTS;
+
 //}}}
-// 🟤🔴🟠🟡 SM TRANSITION {{{
-// SM_STATE1_IDLE       = { EVENT1_SELECT_NOTE() ● EVENT2_SAVE_NOTE() ● EVENT3_DELETE_NOTE() } {{{
-const SM_STATE1_IDLE    = {
-    // 🟠 EVENT1_SELECT_NOTE  ➔ [STATE2_EDITING  ] {{{
-    EVENT1_SELECT_NOTE: (payload) => {
-// log {{{
-let caller = "SM_STATE1_IDLE ON: EVENT1_SELECT_NOTE";
-if(log_this) log(MODULE+caller, lbB+lf3);
-if(log_this) log("%c● payload.....:\t%c["+ ellipsis(JSON.stringify(payload)) +"]", lf3,lb1);
+// ⚠ INTERN BUS STATES {{{
+const {       STATE1_IDLE
+      ,       STATE2_EDITING
+      ,       STATE3_SAVING
+      ,       STATE4_DELETING
+      } = BUS.STATES;
+
 //}}}
-        changeState(STATE2_EDITING, payload);
+// 🟤 SM TRANSITION {{{
+// SM_STATE1_IDLE {{{
+const SM_STATE1_IDLE     = {
+//  VIEW_SELECT_NOTE     ➔ [  STATE2_EDITING  ] {{{
+    VIEW_SELECT_NOTE: (payload) => {
+        changeState(          STATE2_EDITING  , payload );
+if(tag_this) log_transition(cntrlStateKey, VIEW_SELECT_NOTE, payload);
     },
     //}}}
-    // 🟠 EVENT2_SAVE_NOTE  ➔ [STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
-    EVENT2_SAVE_NOTE: async (payload) => {
-// log {{{
-let caller = "SM_STATE1_IDLE ON: EVENT2_SAVE_NOTE";
-if(tag_this) log(MODULE+caller, lbB+lf3);
-if(log_this) log("%c● payload.....:\t%c["+ JSON.stringify(payload)   +"]", lf3,lb1);
-//}}}
-        changeState(STATE3_SAVING);
-        let savedNote = await   js_MODEL.save( payload );
-        changeState(STATE1_IDLE, savedNote);
+//  VIEW_SAVE_NOTE       ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
+    VIEW_SAVE_NOTE: async (payload) => {
+        changeState(          STATE3_SAVING             );
+if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
+        let savedNote = await MODEL.save(      payload  );
+        changeState(          STATE1_IDLE,     savedNote);
+if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
     },
     //}}}
-    // 🟠 EVENT3_DELETE_NOTE  ➔ [STATE4_DELETING ] ➔ await ➔ [STATE1_IDLE] {{{
-    EVENT3_DELETE_NOTE: async (noteId) => {
-// log {{{
-let caller = "SM_STATE1_IDLE ON: EVENT3_DELETE_NOTE";
-if(tag_this) log(MODULE+caller, lbB+lf3);
-if(log_this) log("%c● noteId......:\t%c["+ noteId                    +"]", lf3,lb1);
-//}}}
-        changeState(STATE4_DELETING, noteId);
-        /*...........*/ await   js_MODEL.remove( noteId );
-        changeState(STATE1_IDLE);
+//  VIEW_DELETE_NOTE     ➔ [  STATE4_DELETING ] ➔ await ➔ [STATE1_IDLE] {{{
+    VIEW_DELETE_NOTE: async (noteId) => {
+        changeState(          STATE4_DELETING, noteId   );
+if(tag_this) log_transition(cntrlStateKey, VIEW_DELETE_NOTE, noteId);
+        /*...........*/ await MODEL.remove(    noteId   );
+        changeState(          STATE1_IDLE               );
+if(tag_this) log_transition(cntrlStateKey, VIEW_DELETE_NOTE, noteId);
     }
     //}}}
 };
 //}}}
-/* SM_STATE2_EDITING    = { EVENT1_SELECT_NOTE() ● EVENT2_SAVE_NOTE() ● EVENT3_DELETE_NOTE() ● EVENT4_CANCEL() } {{{*/
-const SM_STATE2_EDITING = {
-    // 🟠 EVENT1_SELECT_NOTE  ➔ [STATE2_EDITING  ] ... possibly same or other notes_table entry {{{
-    EVENT1_SELECT_NOTE: (payload) => {
-// log {{{
-let caller = "SM_STATE2_EDITING ON: EVENT1_SELECT_NOTE";
-if(tag_this) log(MODULE+caller, lbB+lf3);
-if(log_this) log("%c● payload.....:\t%c["+ JSON.stringify(payload)   +"]", lf3,lb1);
-//}}}
-        let              index  = get_editing_note_index();
-        let canceling = (index == parseInt( payload.id ));
+// SM_STATE2_EDITING {{{
+const SM_STATE2_EDITING  = {
+//  VIEW_SELECT_NOTE     ➔ [  STATE2_EDITING  ] ... possibly same or other notes_table entry {{{
+    VIEW_SELECT_NOTE: (payload) => {
+        let              index  = VIEW.get_editing_note_index();
+        let canceling = (index == parseInt(   payload.id));
         if( canceling ) {
-            changeState(STATE1_IDLE);
+            changeState(      STATE1_IDLE               );
         }
         else {
-            changeState(STATE2_EDITING, payload);
+            changeState(      STATE2_EDITING , payload  );
         }
+if(tag_this) log_transition(cntrlStateKey, VIEW_SELECT_NOTE, payload);
     },
     //}}}
-    // 🟠 EVENT2_SAVE_NOTE  ➔ [STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
-    EVENT2_SAVE_NOTE: async (payload) => {
-// log {{{
-let caller = "SM_STATE2_EDITING ON: EVENT2_SAVE_NOTE";
-if(tag_this) log(MODULE+caller, lbB+lf3);
-if(log_this) log("%c● payload.....:\t%c["+ JSON.stringify(payload)   +"]", lf3,lb1);
-//}}}
-        changeState(STATE3_SAVING, payload);
-        let                 savedNote = await   js_MODEL.save( payload );
-        changeState(STATE1_IDLE, savedNote);
+//  VIEW_SAVE_NOTE       ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
+    VIEW_SAVE_NOTE: async (payload) => {
+        changeState(          STATE3_SAVING  , payload  );
+if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
+        let savedNote = await MODEL.save(      payload  );
+        changeState(          STATE1_IDLE    , savedNote);
+if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
     },
     //}}}
-    // 🟠 EVENT3_DELETE_NOTE  ➔ [STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
-    EVENT3_DELETE_NOTE: async (noteId) => {
-// log {{{
-let caller = "SM_STATE2_EDITING ON: EVENT3_DELETE_NOTE";
-if(tag_this) log(MODULE+caller, lbB+lf3);
-if(log_this) log("%c● noteId......:\t%c["+ noteId                    +"]", lf3,lb1);
-//}}}
-        changeState(STATE4_DELETING, noteId);
-        /*...........................*/ await   js_MODEL.remove( noteId );
-        changeState(STATE1_IDLE    );
-    },
-    //}}}
-    // 🟠 EVENT4_CANCEL  ➔ ....................➔ [STATE1_IDLE] {{{
-    EVENT4_CANCEL: () => {
-// log {{{
-let caller = "SM_STATE2_EDITING ON: EVENT4_CANCEL";
-if(tag_this) log(MODULE+caller, lbB+lf3);
-//}}}
-        changeState(STATE1_IDLE);
+//  VIEW_DELETE_NOTE     ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
+    VIEW_DELETE_NOTE: async (noteId) => {
+        changeState(          STATE4_DELETING, noteId   );
+if(tag_this) log_transition(cntrlStateKey, VIEW_DELETE_NOTE, noteId);
+        /*...........*/ await MODEL.remove(    noteId   );
+        changeState(          STATE1_IDLE               );
+if(tag_this) log_transition(cntrlStateKey, VIEW_DELETE_NOTE, noteId);
     }
     //}}}
 };
-/*}}}*/
-// SM_STATE3_SAVING()   ➔ [STATE1_IDLE] {{{
+//}}}
+// SM_STATE3_SAVING {{{
+//    SM_STATE3_SAVING() ➔ [  STATE1_IDLE] {{{
 const SM_STATE3_SAVING = () => {
-// log {{{
+// ⚠ {{{
 let caller = "SM_STATE3_SAVING";
-if(tag_this) log(MODULE+caller, lbB+lf3);
+if(tag_this) log(MODULE+caller, LBB);
 //}}}
     // Lock actions during network/persistence calls
-    changeState(STATE1_IDLE);
 };
 //}}}
-// SM_STATE4_DELETING() ➔ [STATE1_IDLE] {{{
+//}}}
+// SM_STATE4_DELETING {{{
+//    SM_STATE4_DELETING()➔[  STATE1_IDLE] {{{
 const SM_STATE4_DELETING = () => {
-// log {{{
+// ⚠ {{{
 let caller = "SM_STATE4_DELETING";
-if(tag_this) log(MODULE+caller, lbB+lf3);
+if(tag_this) log(MODULE+caller, LBB);
 //}}}
     // Lock actions during network/persistence calls
 };
+//}}}
 //}}}
 // SM_STATES {{{
+// SM_STATES {{{
 const SM_STATES
-    = {   STATE1_IDLE    : SM_STATE1_IDLE       // EVENT1_SELECT_NOTE EVENT2_SAVE_NOTE EVENT3_DELETE_NOTE
-        , STATE2_EDITING : SM_STATE2_EDITING    // EVENT1_SELECT_NOTE EVENT2_SAVE_NOTE EVENT3_DELETE_NOTE EVENT4_CANCEL
-        , STATE3_SAVING  : SM_STATE3_SAVING     // ❌ no supported action
-        , STATE4_DELETING: SM_STATE4_DELETING   // ❌ no supported action
+    = {   STATE1_IDLE    :    SM_STATE1_IDLE      // VIEW_SELECT_NOTE VIEW_SAVE_NOTE VIEW_DELETE_NOTE
+        , STATE2_EDITING :    SM_STATE2_EDITING   // VIEW_SELECT_NOTE VIEW_SAVE_NOTE VIEW_DELETE_NOTE
+        , STATE3_SAVING  :    SM_STATE3_SAVING    // ❌ no supported action
+        , STATE4_DELETING:    SM_STATE4_DELETING  // ❌ no supported action
     };
 
 let cntrlStateKey  = STATE1_IDLE;
 
 let get_state_num = function(state)
 {
-  //return 1+ Object.values( SM_STATES ).indexOf( state ); // return 0 when not found
     return 1+ Object.keys  ( SM_STATES ).indexOf( state ); // return 0 when not found
 };
-//}}}
-//}}}
-/*● onload {{{*/
-/*{{{
- | ONLOAD ORDER       | RESHAPING THE DOM        |
- |--------------------|--------------------------|
- |1 🟤 **js_CNTRL**   | ONLOAD ORDER             |
- |2 🟠 **js_boxing**  | *TEXT*      to *BOX*     |
- |3 🔴 **js_details** | *VIM_FOLDS* to *DETAILS* |
- |4 🟡 **js_linkify** | *URL*       to *HTML*    |
- |5 🟢 **js_folds**   | open-close   DETAILS     |
- |6 🔵 **js_VIEW**    | *MVC* State Machine      |
-}}}*/
-let onload = function(e)
-{
-js_log.load_logging_modules();
-let caller = "onload";
-if(tag_this) log(MODULE+caller, lbB+lf3);
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ ### APPLICATION BOOTSTRAP
-//├────────────────────────────────────────────────────────────────────────────┤
-//│ ● SERVER/scripts/js_BUS.js
-//│ ● SERVER/scripts/js_MODEL.js
-//│ ● SERVER/scripts/js_VIEW.js
-//│ ● SERVER/scripts/js_CNTRL.js
-//└────────────────────────────────────────────────────────────────────────────┘
-    requestAnimationFrame(() => js_boxing   .onload(e));
-    requestAnimationFrame(() => js_details  .onload(e));
-    requestAnimationFrame(() => js_linkify  .onload(e));
-    requestAnimationFrame(() => js_folds    .onload(e));
-    requestAnimationFrame(() => js_VIEW     .onload(e));
 
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ ● FROM:
-    //│  scripts/js_VIEW.js .bindEvents()
-    //│
-    //│ ● INSTEAD OF A DIRECT CALL TO scripts/js_CNTRL.js:
-    //│   js_CNTRL.transition("EVENT1_SELECT_NOTE", { id: noteId, content });
-    //│
-    //│ ● LISTEN TO scripts/js_BUS.js:
-    //│   js_BUS.emit(        "EVENT1_SELECT_NOTE", { id: noteId, content });
-    //│
-    //└────────────────────────────────────────────────────────────────────────┘
-    js_BUS.on(js_BUS.EVENT1_SELECT_NOTE, js_CNTRL_on_EVENT1_SELECT_NOTE);
-    js_BUS.on(js_BUS.EVENT2_SAVE_NOTE  , js_CNTRL_on_EVENT2_SAVE_NOTE  );
-    js_BUS.on(js_BUS.EVENT3_DELETE_NOTE, js_CNTRL_on_EVENT3_DELETE_NOTE);
-    js_BUS.on(js_BUS.EVENT4_CANCEL     , js_CNTRL_on_EVENT4_CANCEL     );
+let get_action_num = function(action)
+{
+    return 1+ Object.keys  (BUS.EVENTS).indexOf( action ); // return 0 when not found
 };
-let js_CNTRL_on_EVENT1_SELECT_NOTE = (payload) => transition(EVENT1_SELECT_NOTE, payload);
-let js_CNTRL_on_EVENT2_SAVE_NOTE   = (payload) => transition(EVENT2_SAVE_NOTE  , payload);
-let js_CNTRL_on_EVENT3_DELETE_NOTE = (payload) => transition(EVENT3_DELETE_NOTE, payload);
-let js_CNTRL_on_EVENT4_CANCEL      = (payload) => transition(EVENT4_CANCEL     , payload);
+//}}}
+//}}}
+/*_ log_transition {{{*/
+let log_transition = function(state, action, payload)
+{
+
+    let state_num  = get_state_num ( state  );
+
+    let action_num = get_action_num( action );
+
+    let id
+        = (typeof payload == "object")
+        ? (       payload.id || payload.index)
+        :         payload.toString()
+    ;
+    action = (action+(id ? " [id "+id+"]" : "")).padEnd(32);
+
+    log(MODULE+" "+"%c"+b_X[action_num]+" "+action+"%c"+b_X[state_num]+" "+state
+        , LBB      ,lbB                            ,lbB                         );
+
+if(log_this)
+    log("%c● payload.....:\t%c["+ ellipsis(JSON.stringify(payload)) +"]", lf3,lb1);
+};
 /*}}}*/
-//● subscribe {{{
-//┌────────────────────────────────────────────────────────────────────────┐
-//│ Registers a listener callback to be called whenever state changes
-//│
-//│ @param {Function} listenerFn - Callback: (state, payload) => void
-//└────────────────────────────────────────────────────────────────────────┘
-let listeners = [];
-let subscribe = function(module_name, listenerFn)
+//}}}
+/* 🔴 BOOTSTRAP ORDER SEQUENCE {{{
+ | ONLOAD ORDER       | RESHAPING THE DOM         |
+ |--------------------|---------------------------|
+ |1 ◯  **CNTRL**      | ONLOAD ORDER              |
+ |2 🟤 **VBOX**       | *TEXT*      to *BOX*      |
+ |3 🔴 **js_LINK**    | *URL*       to *HTML*     |
+ |4 🟠 **VFOLD**      | open-close   DETAILS      |
+ |4 🟡 **VIEW**       | GUI-EVENTS   CNTRL-EVENT  |
+ |5 🟢 **N_ARRAY**    | *MODEL* DATA       SOURCE |
+ |6 🔵 **N_PROXY**    | *MODEL* GUI     INTERFACE |
+ |6 🟣 **MODEL**      | *MODEL* STORAGE  FETCHING |
+}}}*/
+// 🟠 LOAD  ● onDOMContentLoaded {{{
+/*● onDOMContentLoaded {{{*/
+let onDOMContentLoaded = function(e)
 {
-if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-// log {{{
-let caller = "subscribe";
-if(tag_this) log(MODULE+caller+"( "+module_name+" )", lbB+lf3);
-if(log_this) log("%c● listenerFn.\t%c["+ listenerFn.name +"]", lf3,lb1);
+// ⚠ log {{{
+js_log.load_logging_modules();
+let caller = "onDOMContentLoaded";
+if(tag_this || BUS.tag_this) log(MODULE+caller+" 🚀", LBB);
 //}}}
 
-    //┌────────────────────────────────────────────────────────────────────┐
-    //│ REGISTER
-    //└────────────────────────────────────────────────────────────────────┘
-    listeners.push( listenerFn );
+    // SETUP HELPER MODULES LOAD MESSAGES CHAIN
+let on_done_event = "BOOTSTRAP";
+    on_done_event = load_next_module(on_done_event,   VBOX                         , e);
+    on_done_event = load_next_module(on_done_event,   js_LINK                      , e);
+    on_done_event = load_next_module(on_done_event,   VFOLD                        , e);
+    on_done_event = load_next_module(on_done_event,   VIEW                         , e);
+    on_done_event = load_next_module(on_done_event,   N_ARRAY                      , e);
+    on_done_event = load_next_module(on_done_event,   N_PROXY                      , e);
+    on_done_event = load_next_module(on_done_event,   MODEL                        , e);
+    /*...........*/ load_next_module(on_done_event, { name: "CNTRL" , onload , last:true }, e);
 
-    //┌────────────────────────────────────────────────────────────────────┐
-    //│ NOTIFY
-    //│ Immediately notify listener of current controler state upon subscription
-    //└────────────────────────────────────────────────────────────────────┘
-    if( log_this ) log("%c notifying listener", lf3);
-    listenerFn(cntrlStateKey, null);
+    // TRIGGER THE LOAD SEQUENCE
+    BUS.emit("BOOTSTRAP", "✅ CONTROLLER BOOTSTRAP STARTING");
 
 };
+/*}}}*/
+/*_ load_next_module {{{*/
+let load_off_array   = [];
+let load_next_step   =  0;
+let load_next_module = function(on_done_event, next_loader, e)
+{
+    let next_done_event = next_loader.name+"_onload_done";
+
+    load_next_step += 1;
+
+    let next_trace_msg
+        = load_next_step+" ✓ "+b_X[load_next_step % 10]+" "+next_done_event;
+
+    let off
+        = BUS.on( on_done_event
+                , () => {
+                    requestAnimationFrame(() => {
+                        next_loader.onload(e);
+                        if(!next_loader.last )
+                            BUS.emit(next_done_event, next_trace_msg);
+                    });
+                }
+                , "🚀 BOOTSTRAP");
+
+    load_off_array.push( off );
+
+    return next_done_event;
+};
+/*}}}*/
+/*_ onload {{{*/
+let onload = function()
+{
+// ⚠ log {{{
+let caller = "onload";
+if(tag_this || BUS.tag_this) log(MODULE+caller+" 🚀", LBB);
 //}}}
+
+    // CLEAR BOOTSTRAP ACK MESSAGES
+     load_off_array.forEach((off) => off());
+
+    // CONTROLLER IS READY TO HANDLE STATE TRANSITIONS
+    BUS.on(VIEW_SELECT_NOTE, CNTRL_on_VIEW_SELECT_NOTE);
+    BUS.on(VIEW_SAVE_NOTE  , CNTRL_on_VIEW_SAVE_NOTE  );
+    BUS.on(VIEW_DELETE_NOTE, CNTRL_on_VIEW_DELETE_NOTE);
+//  BUS.on(EVENT5_CANCEL   , CNTRL_on_EVENT5_CANCEL   );
+
+};
+/*}}}*/
 //● transition {{{
 //┌────────────────────────────────────────────────────────────────────────┐
 //│ INTENT TO TRIGGER A TRANSITION BASED ON A USER ACTION
 //│ @param {string} actionName
 //│ @param    {any} payload
 //└────────────────────────────────────────────────────────────────────────┘
+
+let CNTRL_on_VIEW_SELECT_NOTE = (payload) => transition(VIEW_SELECT_NOTE, payload);
+let CNTRL_on_VIEW_SAVE_NOTE   = (payload) => transition(VIEW_SAVE_NOTE  , payload);
+let CNTRL_on_VIEW_DELETE_NOTE = (payload) => transition(VIEW_DELETE_NOTE, payload);
+//t CNTRL_on_EVENT5_CANCEL    = (payload) => transition(EVENT5_CANCEL   , payload);
+
 let transition = function(actionName, payload)
 {
     let stateRules    = SM_STATES [ cntrlStateKey ];
     let actionHandler = stateRules[ actionName    ];
 //{{{
 let caller = "transition";
-//(tag_this) console_clear("CNTRL."+caller);
-if(tag_this) log(MODULE+   caller+": %c FROM: "+           cntrlStateKey +"%c ON: "+js_log.stringify(actionName)
-                 ,lbB+lf3           ,lbB+lbX[get_state_num(cntrlStateKey)] ,lbB);
+if(log_this) log(MODULE+   caller+": %c FROM: "+           cntrlStateKey +"%c ON: "+js_log.stringify(actionName)
+                 ,LBB               ,lbB+lbX[get_state_num(cntrlStateKey)],lbB);
 //(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 if(log_this) {
     log("%c● called_by.:\t%c" + get_src_link()                                                           , lf3,lb0);
@@ -333,15 +353,14 @@ if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
     }
 };
 //}}}
-//_ changeState {{{
-//┌────────────────────────────────────────────────────────────────────────┐
+//● changeState {{{
+//┌────────────────────────────────────────────────────────────────────────────┐
 //│ HELPER TO SAFELY TRANSITION AND NOTIFY SUBSCRIBERS
-//└────────────────────────────────────────────────────────────────────────┘
+//└────────────────────────────────────────────────────────────────────────────┘
 let changeState = function(newState, data = null) {
-// log {{{
-let caller = "js_CNTRL_changeState";
-if(tag_this) log(MODULE+caller+"%c from "+cntrlStateKey+"%c to "+newState, lbB+lf3, lbB+lbX[get_state_num(cntrlStateKey)], lbB+lbX[get_state_num(newState)]);
-if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+// ⚠ {{{
+let caller = "CNTRL::changeState";
+if(log_this) log(MODULE+caller+"%c from "+cntrlStateKey+"%c to "+newState, LBB, lbB+lbX[get_state_num(cntrlStateKey)], lbB+lbX[get_state_num(newState)]);
 if(log_this) {
     log("%c● called_by....:\t%c" + get_src_link()                     , lf3,lb0);
     log("%c● cntrlStateKey:\t%c["+ cntrlStateKey                  +"]", lf3,lb1);
@@ -351,79 +370,33 @@ if(log_this) {
 //}}}
     cntrlStateKey = newState;
 
-    listeners.forEach((listener) => listener( cntrlStateKey , data)          );     // CONTROLER DIRECT BINDINGS //TODO
+    // CONTROLER DIRECT BINDINGS (replaced by BUS messaging)
+//  listeners.forEach((listener) => listener( cntrlStateKey , data)    );
 
-    js_BUS.emit(js_BUS.CNTRL_STATE_CHANGED, { cntrlStateKey , data } , caller);     // BUS STATE-CHANGE  LISTENERS
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ If **ALL LISTENERS of CNTRL_STATE_CHANGED**
+    //│ are guarantied not to be using **BUS.emit.on()** notifications,
+    //│ *js_CNTLR* can use **BUS.on_OOB** to **bypass**
+    //│ *guarded pending process* for *REAL-TIME STATE RENDERING*.
+    //└────────────────────────────────────────────────────────────────────────┘
+
+    BUS.emit_OOB(CNTRL_STATE_CHANGED, { cntrlStateKey , data } , caller);   // BUS STATE-CHANGE LISTENERS
 };
 //}}}
-/*_ set_editing_note_index {{{*/
-//{{{
-let     noteId_cache;
 //}}}
-let set_editing_note_index = function(noteId)
-{
-let caller = "set_editing_note_index";
-
-if(noteId != noteId_cache) {
-if(log_this) log(MODULE+caller+"(noteId "+noteId+")", lbB+lf3);
-    noteId_cache = noteId;
-}
-    js_details.set_editing_note_index( noteId );
-};
-/*}}}*/
-/*_ get_editing_note_index {{{*/
-let get_editing_note_index = function()
-{
-let caller = "get_editing_note_index";
-
-    let noteId = js_details.get_editing_note_index();
-
-if(noteId != noteId_cache) {
-if(log_this) log(MODULE+caller+"(noteId "+noteId+")", lbB+lf3);
-    noteId_cache = noteId;
-}
-    return noteId;
-};
-/*}}}*/
-// PUBLIC ● subscribe ● transition ● STATE1..STATE4 {{{
-return { subscribe
+// PUBLIC   ● onload ● transition {{{
+return { nname: "CNTRL"
+    ,    onDOMContentLoaded
+    ,    onload
     ,    transition
-
-    ,    STATE1_IDLE
-    ,    STATE2_EDITING
-    ,    STATE3_SAVING
-    ,    STATE4_DELETING
-
-    // MVC MIGRATION
-//  , SM_STATES
-    , onload
-    , get_editing_note_index
-    , set_editing_note_index
-    , get_state_num
+//  ,    subscribe
 };
 //}}}
 })();
-// Bootstrap ● export {{{
-export { js_CNTRL }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
-window . js_CNTRL = js_CNTRL;
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ PAGE LOAD BOOTSTRAP
-//└────────────────────────────────────────────────────────────────────────────┘
-document.addEventListener("DOMContentLoaded", js_CNTRL.onload);
-//cument.addEventListener("readystatechange", js_CNTRL.onload);
+// EXPORT ● Bootstrap {{{
+export { CNTRL }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
+window . CNTRL = CNTRL;
+document.addEventListener("DOMContentLoaded", CNTRL.onDOMContentLoaded);
+//cument.addEventListener("DOMContentLoaded", CNTRL.onload);
+//cument.addEventListener("readystatechange", CNTRL.onload);
 //}}}
-/* Leo AI {{{
-### KEY TAKEAWAYS FROM THIS IMPLEMENTATION:
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ 1. **State Isolation**:
-//│    Actions in transient states (`STATE3_SAVING`, `STATE4_DELETING`)
-//│    are omitted in the lookup table.
-//│    Any user clicks arriving while in these states
-//│    are automatically **ignored**
-//│
-//│ 2. **Predictable Flow**:
-//│    The state machine directly
-//│    manages the async boundary with `js_MODEL`, then cleanly
-//│    transitions back to `STATE1_IDLE` before updating listeners.
-//└────────────────────────────────────────────────────────────────────────────┘
-}}}*/

@@ -1,8 +1,8 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ server5_content.js                                     _TAG (261110:17h:44)
+//│ server5_content.js                                     _TAG (261130:18h:55)
 //└────────────────────────────────────────────────────────────────────────────┘
 /* IMPORT {{{*/
-let url_to_href      = require("./url_to_href.js");
+let js_HREF      = require("./js_HREF.js");
 
 /*}}}*/
 let server5_content = (function() {
@@ -91,11 +91,10 @@ const PAGE_HEAD_INNER_HTML = ""
     + "\n"
     + "<script type='module'  src='/scripts/js_log.js'     ></script>\n"    // LOGGING
     + "\n"
-    + "<script type='module'  src='/scripts/js_details.js' ></script>\n"    // VIM_FOLDS to DETAILS
-    + "<script type='module'  src='/scripts/js_boxing.js'  ></script>\n"    // comments  to BOX
-    + "<script type='module'  src='/scripts/js_linkify.js' ></script>\n"    // URL       to HTML
-    + "<script type='module'  src='/scripts/js_md.js'      ></script>\n"    // markdown  to HTML (called from js_linkify)
-    + "<script type='module'  src='/scripts/js_folds.js'   ></script>\n"    // open-close   DETAILS
+    + "<script type='module'  src='/scripts/js_VBOX.js'    ></script>\n"    // comments  to BOX
+    + "<script type='module'  src='/scripts/js_LINK.js'    ></script>\n"    // URL       to HTML
+    + "<script type='module'  src='/scripts/js_md.js'      ></script>\n"    // markdown  to HTML (called from js_LINK)
+    + "<script type='module'  src='/scripts/js_VFOLD.js'   ></script>\n"    // open-close   DETAILS
     + "\n"
     + "<script type='module'  src='/scripts/js_store.js'   ></script>\n"
     + "<script type='module'  src='/scripts/js_xpath.js'   ></script>\n"
@@ -105,11 +104,10 @@ const PAGE_HEAD_INNER_HTML = ""
     + "<script type='module'  src='/scripts/js_VIEW.js'    ></script>\n"    // VIEW  SM
     + "<script type='module'  src='/scripts/js_CNTRL.js'   ></script>\n"    // CNTRL SM
     + "\n"
-    + "<script type='module'  src='/scripts/notes.js'      ></script>\n"    // MODEL DATA
-    + "<script type='module'  src='/scripts/js_notes.js'   ></script>\n"    // MODEL DATA
+    + "<script type='module'  src='/scripts/js_NOTES.js'   ></script>\n"    // MODEL DATA
     + "\n"
     + "<script type='module'  src='/scripts/js_ticker.js'  ></script>\n"    // VIEW USER
-    + "<script type='module'  src='/scripts/js_input.js'   ></script>\n"    // VIEW USER
+    + "<script type='module'  src='/scripts/js_VINPUT.js'  ></script>\n"    // VIEW USER
     ;
 
 const PAGE_STYLE_LINKS = ""
@@ -362,8 +360,8 @@ let add_recently_visited = function(request, dir_list_page)
                 :                             VISITED_HISTORY_UNCHECK_SYMBOL
             ;
             let dir_item = dir_list_page
-                ? url_to_href.line_url_to_href(dirent_url, dir_href)
-                :                              dirent_url
+                ? js_HREF.line_url_to_href(dirent_url, dir_href)
+                :                          dirent_url
             ;
             text_lines      += check_mark +"\t"+ dir_item +"\n";
         });
@@ -395,8 +393,17 @@ let remove_contained_folders = function(str_array)
 /*_ clear_this_visited_url {{{*/
 let clear_this_visited_url = function( url )
 {
+//{{{
 //console.log("server5_content.clear_this_visited_url("+url+")");
+//console.log("● url_array:");
+//console.log(   url_array  );
+//console.log("● url=["+url+"]");//FIXME
+//}}}
+    url       = url.replace(/^.*\/\/[^\/]*\//,"\/");
     let index = url_array.indexOf( url    );
+//{{{
+//console.log("index=["+index+"]");
+//}}}
     if( index ) url_array.splice(index, 1);
 
     // STORE VISITED LIST ● LOADED BY SERVER RESTART

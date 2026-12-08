@@ -1,53 +1,39 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_folds.js      ● $APROJECTS/LANServer/SERVER       ● _TAG (261111:22h:29)
-//├────────────────────────────────────────────────────────────────────────────┤
-//{{{ SAVE → LOAD ● [DETAILS open state] ● [CONTAINERS scrollTop]
+//│ js_VFOLD.js      ● $APROJECTS/LANServer/SERVER       ● _TAG (261208:17h:33)
+//└────────────────────────────────────────────────────────────────────────────┘
+//{{{ DOC ● SAVE → LOAD ● [DETAILS open state] ● [CONTAINERS scrollTop]
 //┌────────────────────────────────────────────────────────────────────────────┐
 //│ ● save and load DETAILS open state                                         │
 //│ ● save and load DETAILS open state                                         │
 //│ ● save and load CONTAINERS scrollTop                                       │
 //├────────────────────────────────────────────────────────────────────────────┤
 //│ ● Note about using DETAILS XPath ID's:                                     │
-//│   The DETAILS toggle listener will call save_details_open_state_handler    │
+//│   The DETAILS toggle listener will call save_open_state_handler    │
 //│   that will save all DETAILS open state into localStorage.                 │
 //│   It means that, even when the DOM structure changes between two           │
 //│   sessions, any DETAILS toggle will synchronize stored open states.        │
 //└────────────────────────────────────────────────────────────────────────────┘
 //}}}
-//└────────────────────────────────────────────────────────────────────────────┘
-/* IMPORT {{{*/
+// ⚠ IMPORT {{{
 
-/* globals js_log   */
-/* globals js_store */
-/* globals js_xpath */
+/* exported VFOLD       */
+/* globals  js_log      */
+/* globals  js_store    */
+/* globals  js_xpath    */
+import {    js_log      } from "./js_log.js"
+import {    js_store    } from "./js_store.js"
+import {    js_xpath    } from "./js_xpath.js"
 
-//port { js_CNTRL   } from "./js_CNTRL.js"
-//port { js_MODEL   } from "./js_MODEL.js"
-//port { js_VIEW    } from "./js_VIEW.js"
-//port { js_boxing  } from "./js_boxing.js"
-//port { js_folds   } from "./js_folds.js"
-//port { js_input   } from "./js_input.js"
-//port { js_linkify } from "./js_linkify.js"
-import { js_log     } from "./js_log.js"
-//port { js_notes   } from "./js_notes.js"
-import { js_store   } from "./js_store.js"
-//port { js_ticker  } from "./js_ticker.js"
-import { js_xpath   } from "./js_xpath.js"
-//port { notes      } from "./notes.js"
-
-/*}}}*/
-let js_folds = (function()
-{
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ ◯  INTERNING ● SERVER/scripts/js_log.js
-//└────────────────────────────────────────────────────────────────────────────┘
-const MODULE = "%c⭐🟢 js_folds\t\t● ";
+//}}}
+let VFOLD = (function() {
+// ⚠ INTERN log {{{
+const MODULE = "%c🔴VFOLD\t\t● ";
 let log_this = false;
 let tag_this = false || log_this;
-// ●log-items inlining ● SERVER/scripts/js_log.js {{{
+//{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "js_folds"
+js_log.register( { module_name : "VFOLD"
                  , module_num  : 0
                  , log_this_fn : (state) => log_this = state
                  , tag_this_fn : (state) => tag_this = state } );
@@ -67,71 +53,60 @@ let [b_0,b_1,b_2,b_3,b_4,b_5,b_6 ,b_7,b_8,b_9] = js_log.b_X;
 let [lb0,lb1,lb2,lb3,lb4,lb5,lb6 ,lb7,lb8,lb9] = js_log.lbX;
 let [lf0,lf1,lf2,lf3,lf4,lf5,lf6 ,lf7,lf8,lf9] = js_log.lfX;
 
+let LBB = lbB+lf2+"; background-color: #000; border: 3px inset #800;";
 /* eslint-enable  no-unused-vars */
 //}}}
-
+//}}}
+/*● onload {{{*/
 //┌────────────────────────────────────────────────────────────────────────────┐
 //│ 🟤 LOAD ● UNLOAD                                                           │
 //└────────────────────────────────────────────────────────────────────────────┘
-/*● onload {{{*/
 //{{{
 let initialized = false;
 //}}}
 let onload = function(e) /* eslint-disable-line no-unused-vars */
 {
 let caller = "onload";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+if(tag_this) log(MODULE+caller, LBB);
+if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 // log {{{
     if( initialized ) return; // ...don't run twice
     /**/initialized = true;
 //}}}
-//{{{
-    setTimeout(details_update_click_listeners,  250);
-    setTimeout(load_details_open_state       ,  500);
-    setTimeout(load_details_checked_state    , 1500);
-    setTimeout(load_containers_scrollTop     , 2000);
-//}}}
-//{{{
-//    setTimeout(load_details_open_state       , 0);
-//    setTimeout(load_containers_scrollTop     , 0);
-//    setTimeout(load_details_checked_state    , 0);
-//    setTimeout(details_update_click_listeners, 0);
-//}}}
-//{{{
-//    requestAnimationFrame(() => details_update_click_listeners());
-//    requestAnimationFrame(() => load_details_open_state       ());
-//    requestAnimationFrame(() => load_details_checked_state    ());
-//    requestAnimationFrame(() => load_containers_scrollTop     ());
-//}}}
+
+    // RESTORE PREVIOUS SESSION LAYOUT
+    setTimeout(load_open_state            ,  500);
+    setTimeout(load_checked_state         , 1500);
+    setTimeout(load_containers_scrollTop  , 2000);
+
+    // ADD EVENT HANDLERS
+    setTimeout(add_details_click_listeners,  250);
 
     window.addEventListener("pagehide", save_containers_scrollTop_handler );
-    window.addEventListener("pagehide", save_details_open_state_handler   );
-    window.addEventListener("pagehide", save_details_checked_state_handler);
+    window.addEventListener("pagehide", save_open_state_handler   );
+    window.addEventListener("pagehide", save_checked_state_handler);
 };
 /*}}}*/
-
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ 🔴 DETAILS OPEN STATE          ● SAVED WHEN TOGGLED ● LOADED BACK ON LOAD  │
-//└────────────────────────────────────────────────────────────────────────────┘
-/*○ save_details_open_state {{{*/
+// 🔴 PERSIST SESSION CONTAINERS OPEN STATE   {{{
+/*○ save_open_state {{{*/
 
 /* debounce timeout {{{*/
 let SAVE_DETAILS_OPEN_STATE_DELAY = 500;
-let save_details_open_state_timeout;
-let save_details_open_state = function()
+let save_open_state_timeout;
+let save_open_state = function()
 {
-    if(save_details_open_state_timeout) clearTimeout( save_details_open_state_timeout );
-       save_details_open_state_timeout =  setTimeout( save_details_open_state_handler , SAVE_DETAILS_OPEN_STATE_DELAY);
+    if(save_open_state_timeout) clearTimeout( save_open_state_timeout );
+       save_open_state_timeout =  setTimeout( save_open_state_handler , SAVE_DETAILS_OPEN_STATE_DELAY);
 };
 /*}}}*/
 
-let save_details_open_state_handler = function()
+let save_open_state_handler = function()
 {
 /*{{{*/
-let caller = "save_details_open_state_handler";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+let caller = "save_open_state_handler";
+if(tag_this) log(MODULE+caller, LBB);
 
-    save_details_open_state_timeout = null;
+    save_open_state_timeout = null;
 /*}}}*/
     /* Build an array of details XPath {{{*/
     let val_array = [];
@@ -159,11 +134,11 @@ if(log_this) console.dir(el);
     /*}}}*/
 };
 /*}}}*/
-/*○ load_details_open_state {{{*/
-let load_details_open_state = function()
+/*○ load_open_state {{{*/
+let load_open_state = function()
 {
-let caller = "load_details_open_state";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+let caller = "load_open_state";
+if(tag_this) log(MODULE+caller, LBB);
 
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ PREVENT CLOSING DETAILS ● so we can open more than one                 │
@@ -196,26 +171,24 @@ if(log_this) log(" 🟠 %c"+item.xpath, "background-color:black");
 
 };
 /*}}}*/
-
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ 🔴 DETAILS CHECK STATE          ● SAVED WHEN TOGGLED ● LOADED BACK ON LOAD │
-//└────────────────────────────────────────────────────────────────────────────┘
-/*○ save_details_checked_state {{{*/
+//}}}
+// 🔴 PERSIST SESSION CONTAINERS CHECK STATE  {{{
+/*○ save_checked_state {{{*/
 let SAVE_DETAILS_CHECK_STATE_DELAY = 500;
-let save_details_checked_state_timeout;
+let save_checked_state_timeout;
 
-let save_details_checked_state = function()
+let save_checked_state = function()
 {
-    if(save_details_checked_state_timeout) clearTimeout( save_details_checked_state_timeout );
-       save_details_checked_state_timeout =  setTimeout( save_details_checked_state_handler , SAVE_DETAILS_CHECK_STATE_DELAY);
+    if(save_checked_state_timeout) clearTimeout( save_checked_state_timeout );
+       save_checked_state_timeout =  setTimeout( save_checked_state_handler , SAVE_DETAILS_CHECK_STATE_DELAY);
 };
-let save_details_checked_state_handler = function()
+let save_checked_state_handler = function()
 {
 /*{{{*/
-let caller = "save_details_checked_state_handler";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+let caller = "save_checked_state_handler";
+if(tag_this) log(MODULE+caller, LBB);
 
-    save_details_checked_state_timeout = null;
+    save_checked_state_timeout = null;
 /*}}}*/
     /* Build an array of details XPath {{{*/
     let val_array = [];
@@ -241,11 +214,11 @@ if(log_this) console.dir(el);
     /*}}}*/
 };
 /*}}}*/
-/*○ load_details_checked_state {{{*/
-let load_details_checked_state = function()
+/*○ load_checked_state {{{*/
+let load_checked_state = function()
 {
-let caller = "load_details_checked_state";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+let caller = "load_checked_state";
+if(tag_this) log(MODULE+caller, LBB);
 
     //┌───────────────────────────────────────────────────────────────────────┐
     //│ RESTORE             ● store details checked state from [localStorage] │
@@ -275,10 +248,8 @@ if(log_this) log(" 🟠 %c"+item.xpath, "background-color:black");
 
 };
 /*}}}*/
-
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ 🟠 CONTAINERS SCROLL TOP                                                   │
-//└────────────────────────────────────────────────────────────────────────────┘
+//}}}
+//🟠 PERSIST SESSION CONTAINERS SCROLL TOP {{{
 /*○ save_containers_scrollTop {{{*/
 
 /* debounce timeout {{{*/
@@ -294,7 +265,7 @@ let save_containers_scrollTop = function()
 let save_containers_scrollTop_handler = function()
 {
 let caller = "save_containers_scrollTop_handler";
-if(tag_this) log(MODULE+caller, lbB+lb5);
+if(tag_this) log(MODULE+caller, LBB);
 
     //┌───────────────────────────────────────────────────────────────┐
     //│ SAVE    ● scrollable-containers-scrollTop into [localStorage] │
@@ -328,7 +299,7 @@ if(log_this) log(" 🟡 %c"+xpath, "background-color:black");
 let load_containers_scrollTop = function()
 {
 let caller = "load_containers_scrollTop";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+if(tag_this) log(MODULE+caller, LBB);
 
     //┌───────────────────────────────────────────────────────────────┐
     //│ RESTORE ● scrollable-containers-scrollTop from [localStorage] │
@@ -344,21 +315,22 @@ if(log_this) log(" 🟡 %c"+item.xpath, "background-color:black");
     });
 };
 /*}}}*/
-
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ 🟡 CLICK EVENT                                                             │
-//└────────────────────────────────────────────────────────────────────────────┘
-/*○ details_update_click_listeners {{{*/
-let details_update_click_listeners = function()
+//}}}
+// 🟡 HANDLE CLICK EVENT {{{
+/*○ add_details_click_listeners {{{*/
+let add_details_click_listeners = function()
 {
-let caller = "details_update_click_listeners";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+let caller = "add_details_click_listeners";
+if(tag_this) log(MODULE+caller, LBB);
+
+    // TOP CODE LINE NUMBER
+    document.querySelectorAll("BODY>PRE>.md.l")          // DETAILS having no #id
+    .forEach((el) => {
+            el.addEventListener("click", details_click_listener);
+    });
 
     // CLOSE DETAILS ● click container left margin
     let some_listener_added = "";
-
-  //document.querySelectorAll("DETAILS")                    // DETAILS any
-  //document.querySelectorAll("DETAILS:not(:has(DETAILS))") // DETAILS having no nested DETAILS
     document.querySelectorAll("DETAILS:not([id])")          // DETAILS having no #id
     .forEach((el) => {
         if(!el.click_listener_added)
@@ -372,16 +344,17 @@ if(tag_this) log(MODULE+caller, lbB+lf5);
             el.addEventListener("click", details_click_listener);
             el.classList.add   (        "close_on_margin_click");
 
+            // TODO: consider using beforetoggle
             el.addEventListener("toggle", (event) => {
-                toggle_details_open_state (event);
-                save_details_open_state();
+                toggle_open_state (event);
+                save_open_state();
             });
 
             // SUMMARY CLICK SHIFT TRACKER
             el = el.firstElementChild;
             el.addEventListener("click"     , track_pendingShift, true              ); // capture, so it"s recorded even if something stops propagation later
 
-//            // Copilot: passive must be false to calle preventDefault in the handler {{{
+//            // Copilot: passive must be false to call preventDefault in the handler {{{
 //            let isTouchDevice
 //                =  window.matchMedia("(pointer : coarse)").matches
 //                || window.matchMedia("(hover   : none  )").matches
@@ -394,11 +367,11 @@ if(tag_this) log(MODULE+caller, lbB+lf5);
     if( some_listener_added.length )
     {
 /*{{{*/
-if(log_this) log("⚫ %c js_folds: "+ some_listener_added.split("\n").length +" CLICK LISTENERS ADDED", lbB+lb2);
+if(log_this) log("⚫ %c VFOLD: "+ some_listener_added.split("\n").length +" CLICK LISTENERS ADDED", lbB+lb2);
 //if(log_this) log(some_listener_added);
 /*}}}*/
 
-      //load_details_open_state(); // NOT REQUIRED: as no details has been added
+      //load_open_state(); // NOT REQUIRED: as no details has been added
     }
 };
 /*}}}*/
@@ -406,18 +379,26 @@ if(log_this) log("⚫ %c js_folds: "+ some_listener_added.split("\n").length +" 
 let details_click_listener = function(e)
 {
 let caller = "details_click_listener";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+if(tag_this) log(MODULE+caller, LBB);
 
     if(e.target.onclick) return; // skip tooling elements
 
-    let details
-        = (e.target              .tagName == "DETAILS") ? e.target
-        : (e.target.parentElement.tagName == "DETAILS") ? e.target.parentElement
-        :                                                 null;
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ CLICKED A CODE BLOCK LINE NUMBER
+    //└────────────────────────────────────────────────────────────────────────┘
+    if(e.target.className.includes("md l"))
+    {
+        document.body.classList.toggle("md_l");
+        return;
+    }
 
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ CLICKED IN DETAILS'S LEFT MARGIN (NOT IN A VISIBLE SUMMARY)
     //└────────────────────────────────────────────────────────────────────────┘
+    let details
+        = (e.target              .tagName == "DETAILS") ? e.target
+        : (e.target.parentElement.tagName == "DETAILS") ? e.target.parentElement
+        :                                                 null;
     if( details )
     {
         //┌────────────────────────────────────────────────────────────────────┐
@@ -491,7 +472,7 @@ let caller = "move_summary_into_view";
         window.scrollBy( { top: delta, behavior: "smooth" } );
 
 //{{{
-if(tag_this) log(MODULE+caller+" 🔴%c SCROLLING INTO VIEW", lbB+lf5, lb0+lf1);
+if(tag_this) log(MODULE+caller+" 🔴%c SCROLLING INTO VIEW", LBB, lb0+lf1);
 //}}}
         let scroll_start_time = performance.now().toFixed();
         await new Promise((resolve) => {
@@ -499,14 +480,14 @@ if(tag_this) log(MODULE+caller+" 🔴%c SCROLLING INTO VIEW", lbB+lf5, lb0+lf1);
         });
         scroll_duration = performance.now().toFixed() - scroll_start_time;
 //{{{
-if(tag_this) log(MODULE+caller+" 🟠%c SCROLL DURATION: "+ scroll_duration+"ms", lbB+lf5, lb0+lf2);
+if(tag_this) log(MODULE+caller+" 🟠%c SCROLL DURATION: "+ scroll_duration+"ms", LBB, lb0+lf2);
 //await js_log.sleep(1000);//FIXME
 //if(tag_this) log(" 🟡%c ...NOW INTO VIEW", lb0+lf4);
 //}}}
     }
 //{{{
     else {
-if(tag_this) log(MODULE+caller+" ⚫%c NEEDS NO SCROLLING: "+ scroll_duration+"ms", lbB+lf5, lb0+lf8);
+if(tag_this) log(MODULE+caller+" ⚫%c NEEDS NO SCROLLING: "+ scroll_duration+"ms", LBB, lb0+lf8);
     }
 //}}}
 //  return big_scroll;
@@ -559,7 +540,7 @@ let clear_DETAILS_last_toggled = function(e)
 let get_nextContainer = function(el)
 {
 let caller = "get_nextContainer";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+if(tag_this) log(MODULE+caller, LBB);
 
     // RETURN NEXT CONTAINER SIBLING ELEMENT
     while(   (el.tagName != "DIV"  )
@@ -573,10 +554,8 @@ if(tag_this) log(MODULE+caller, lbB+lf5);
     return    el;
 };
 /*}}}*/
-
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ 🟢 FOLD TOGGLE                                                             │
-//└────────────────────────────────────────────────────────────────────────────┘
+//}}}
+// 🟢 TOGGLE CONTAINER OPEN STATE {{{
 /*_ track_pendingShift {{{*/
 /*{{{*/
 let       pendingShift;
@@ -627,12 +606,12 @@ let set_shiftLatched = function(state, delay=1000)
         setTimeout(() => shiftLatched = false, delay);
 };
 /*}}}*/
-/*_ toggle_details_open_state {{{*/
-let toggle_details_open_state = async function(e)
+/*_ toggle_open_state {{{*/
+let toggle_open_state = async function(e)
 {
-let caller = "toggle_details_open_state";
+let caller = "toggle_open_state";
 //console_clear(caller);//FIXME
-if(tag_this) log(MODULE+caller, lbB+lf5);
+if(tag_this) log(MODULE+caller, LBB);
 
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ the `details` whose state changed
@@ -733,7 +712,7 @@ let toggle_unfold_cooldown = function()
 let get_ancestors_with_tag = function(el, tag)
 {
 let caller = "get_ancestors_with_tag";
-if(tag_this) log(MODULE+caller, lbB+lf5);
+if(tag_this) log(MODULE+caller, LBB);
 
     let arr = [];
     let     p = el.parentElement;
@@ -746,18 +725,18 @@ if(log_this) log("...arr.length: "+ arr.length);
     return arr;
 };
 /*}}}*/
-
-/* return {{{*/
-return { name : "js_folds"
+//}}}
+/* ⚠ PUBLIC {{{*/
+return { name : "VFOLD"
         , onload
         , set_shiftLatched
         , clear_DETAILS_last_toggled // exposed to onclick @see format_summary_comments in SERVER/scripts/js_linkify.js
         , set_DETAILS_last_toggled
     // DEBUG
-    , load_details_open_state
-    , save_details_open_state
-    , load_details_checked_state
-    , save_details_checked_state
+    , load_open_state
+    , save_open_state
+    , load_checked_state
+    , save_checked_state
     , get_ancestors_with_tag
     , save_containers_scrollTop
     , load_containers_scrollTop
@@ -766,5 +745,7 @@ return { name : "js_folds"
 
 /*}}}*/
 }());
-export { js_folds }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
-window . js_folds = js_folds;
+// ⚠ EXPORT {{{
+export { VFOLD }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
+window . VFOLD = VFOLD;
+//}}}
