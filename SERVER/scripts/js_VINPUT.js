@@ -1,10 +1,10 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VINPUT.js     ● $APROJECTS/LANServer/SERVER       ● _TAG (261207:13h:48)
+//│ js_VINPUT.js     ● $APROJECTS/LANServer/SERVER       ● _TAG (261209:20h:06)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ 🟤 GUI VIEW                               🖥 │
+//│ 🖥 GUI VIEW
 //├────────────────────────────────────────────────────────────────────────────┤
 //│ ● CNTRL       . onload
 //│ └ ● VIEW      . onload
@@ -13,12 +13,12 @@
 //└────────────────────────────────────────────────────────────────────────────┘
 
 /* exported VINPUT      */
-/* globals  N_PROXY       */
+/* globals  N_ARRAY     */
 /* globals  VIEW        */
 /* globals  js_log      */
 /* globals  js_store    */
 /* globals  js_ticker   */
-import {    N_PROXY     } from "./js_NOTES.js"
+import {    N_ARRAY     } from "./js_NOTES.js"
 import {    VIEW        } from "./js_VIEW.js"
 import {    js_log      } from "./js_log.js"
 import {    js_store    } from "./js_store.js"
@@ -113,7 +113,7 @@ if(tag_this) log("IGNORE TRIMMING");
 // ⚠ {{{
 if(tag_this) log("🟠 FIRST USER INPUT ● show placeholder");
 //}}}
-            N_PROXY.show_input_placeholder();
+            VIEW.show_input_placeholder();
         }
         //}}}
         // 🔴 ENTER EDIT-MODE   ● input content changed {{{
@@ -217,10 +217,11 @@ if(tag_this) log(MODULE+caller+"%c"+ (_caller ? (" ← "+_caller) : ""), LBB,lb0
 /*_ input_load ● content <= PREV-SESSION localStorage {{{*/
 let input_load = function()
 {
+// ⚠ log {{{
 let caller = "input_load";
 if(tag_this) log(MODULE+caller+"%c last input content?", LBB,lb0);
 if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-
+//}}}
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ GUI MAY NOT BE READY WHEN called on bootstrap ● (event deferred)
     //└────────────────────────────────────────────────────────────────────────┘
@@ -237,7 +238,7 @@ if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 
     // DEFAULT TO SCROLL LAST NOTE INTO VIEW
     if(!text) {
-        N_PROXY.note_scrollIntoView();
+        VIEW.note_scrollIntoView();
 
         reset_input("input_load: !text");
         return;
@@ -251,7 +252,7 @@ if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ RESUME STATE2_EDITING SOME EXISTING NOTE                                      │
     //└────────────────────────────────────────────────────────────────────────┘
-    let           nArray = N_PROXY.get_nArray();
+    let           nArray = N_ARRAY.get_nArray();
     for(let index=nArray.length-1; index >= 0; --index)
     {
         let        note = nArray[index];
@@ -263,7 +264,7 @@ if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 //          input.addEventListener("mouseenter", (event) => event.target.focus());
 //          input.addEventListener("mouseenter", ()      =>        input.focus());
 //}}}
-            N_PROXY.note_5_onclick_edit_text_index(note_row.dataset.content, index);
+            VIEW.note_5_onclick_edit_text_index(note_row.dataset.content, index);
             return;
         }
     }
@@ -274,7 +275,7 @@ if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
  VINPUT.value = text;
 
     // SCROLL LAST NOTE INTO VIEW
-    N_PROXY.note_scrollIntoView();
+    VIEW.note_scrollIntoView();
 
 if(log_this) log( text );
 };
@@ -380,29 +381,29 @@ return { add_notes_GUI
     ,    reset_input
     //│ ● called by
     //│   VIEW.note_5_onclick_edit
-    //│    N_PROXY.onclick_SAVE
-    //│    N_PROXY.note_2_onclick_import
-    //│    N_PROXY.note_6_onclick_delete
+    //│    VIEW.onclick_SAVE
+    //│    VIEW.note_2_onclick_import
+    //│    VIEW.note_6_onclick_delete
     //└────────────────────────────────────────────────────────────────────────────┘
 
     //┌────────────────────────────────────────────────────────────────────────────┐
     , input_save
     //│ ● called by
-    //│   js_notes.onload ➔ visibilitychange listener
+    //│   js_NOTES.onload ➔ visibilitychange listener
     //│   VIEW.note_5_onclick_edit
     //└────────────────────────────────────────────────────────────────────────────┘
 
     //┌────────────────────────────────────────────────────────────────────────────┐
     , input_load
     //│ ● called by
-    //│      N_PROXY.load_saved_notes
-    //│      N_PROXY.load_server_notes
+    //│      N_FETCH.load_saved_notes
+    //│      N_ARRAY.load_server_notes
     //└────────────────────────────────────────────────────────────────────────────┘
 
     //┌────────────────────────────────────────────────────────────────────────────┐
     , layout_load
     //│ ● called by
-    //│      js_notes.onload
+    //│      js_NOTES.onload
     //└────────────────────────────────────────────────────────────────────────────┘
     , get value()       { return input.value     ; }
     , set value(val)    { VINPUT_TA.value = val; }

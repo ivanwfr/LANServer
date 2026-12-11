@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_CNTRL.js        ● $APROJECTS/LANServer/SERVER     ● _TAG (261208:00h:40)
+//│ js_CNTRL.js        ● $APROJECTS/LANServer/SERVER     ● _TAG (261210:16h:49)
 //└────────────────────────────────────────────────────────────────────────────┘
 /*{{{ DOC ● Leo AI
 //┌────────────────────────────────────────────────────────────────────────────┐
@@ -15,7 +15,6 @@
 //│ ● VIEW_SELECT_NOTE
 //│ ● VIEW_SAVE_NOTE
 //│ ● VIEW_DELETE_NOTE
-//│ ● N_FETCH_NOTES_LOADED
 //└────────────────────────────────────────────────────────────────────────────┘
 }}}*/
 // ⚠ IMPORT {{{
@@ -28,7 +27,6 @@
 /* globals  BUS         */
 /* globals  MODEL       */
 /* globals  N_ARRAY     */
-/* globals  N_PROXY     */
 /* globals  VBOX        */
 /* globals  VFOLD       */
 /* globals  VIEW        */
@@ -37,7 +35,6 @@
 import {    BUS         } from "./js_BUS.js"
 import {    MODEL       } from "./js_MODEL.js"
 import {    N_ARRAY     } from "./js_NOTES.js"
-import {    N_PROXY     } from "./js_NOTES.js"
 import {    VBOX        } from "./js_VBOX.js"
 import {    VFOLD       } from "./js_VFOLD.js"
 import {    VIEW        } from "./js_VIEW.js"
@@ -82,8 +79,6 @@ const {       CNTRL_STATE_CHANGED
       ,       VIEW_SELECT_NOTE
       ,       VIEW_SAVE_NOTE
       ,       VIEW_DELETE_NOTE
-    //,       N_FETCH_NOTES_LOADED
-    //,       EVENT5_CANCEL
       } = BUS.EVENTS;
 
 //}}}
@@ -97,15 +92,15 @@ const {       STATE1_IDLE
 //}}}
 // 🟤 SM TRANSITION {{{
 // SM_STATE1_IDLE {{{
-const SM_STATE1_IDLE     = {
-//  VIEW_SELECT_NOTE     ➔ [  STATE2_EDITING  ] {{{
-    VIEW_SELECT_NOTE: (payload) => {
+const SM_STATE1_IDLE    = {
+//  VIEW_SELECT_NOTE    ➔ [  STATE2_EDITING  ] {{{
+   [VIEW_SELECT_NOTE]:        (payload) => {
         changeState(          STATE2_EDITING  , payload );
 if(tag_this) log_transition(cntrlStateKey, VIEW_SELECT_NOTE, payload);
     },
     //}}}
-//  VIEW_SAVE_NOTE       ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
-    VIEW_SAVE_NOTE: async (payload) => {
+//   VIEW_SAVE_NOTE     ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
+    [VIEW_SAVE_NOTE]:   async (payload) => {
         changeState(          STATE3_SAVING             );
 if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
         let savedNote = await MODEL.save(      payload  );
@@ -113,8 +108,8 @@ if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
 if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
     },
     //}}}
-//  VIEW_DELETE_NOTE     ➔ [  STATE4_DELETING ] ➔ await ➔ [STATE1_IDLE] {{{
-    VIEW_DELETE_NOTE: async (noteId) => {
+//   VIEW_DELETE_NOTE   ➔ [  STATE4_DELETING ] ➔ await ➔ [STATE1_IDLE] {{{
+    [VIEW_DELETE_NOTE]: async (noteId) => {
         changeState(          STATE4_DELETING, noteId   );
 if(tag_this) log_transition(cntrlStateKey, VIEW_DELETE_NOTE, noteId);
         /*...........*/ await MODEL.remove(    noteId   );
@@ -125,9 +120,9 @@ if(tag_this) log_transition(cntrlStateKey, VIEW_DELETE_NOTE, noteId);
 };
 //}}}
 // SM_STATE2_EDITING {{{
-const SM_STATE2_EDITING  = {
-//  VIEW_SELECT_NOTE     ➔ [  STATE2_EDITING  ] ... possibly same or other notes_table entry {{{
-    VIEW_SELECT_NOTE: (payload) => {
+const SM_STATE2_EDITING = {
+//   VIEW_SELECT_NOTE   ➔ [  STATE2_EDITING  ] ... possibly same or other notes_table entry {{{
+    [VIEW_SELECT_NOTE]:       (payload) => {
         let              index  = VIEW.get_editing_note_index();
         let canceling = (index == parseInt(   payload.id));
         if( canceling ) {
@@ -139,8 +134,8 @@ const SM_STATE2_EDITING  = {
 if(tag_this) log_transition(cntrlStateKey, VIEW_SELECT_NOTE, payload);
     },
     //}}}
-//  VIEW_SAVE_NOTE       ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
-    VIEW_SAVE_NOTE: async (payload) => {
+//   VIEW_SAVE_NOTE     ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
+    [VIEW_SAVE_NOTE]:   async (payload) => {
         changeState(          STATE3_SAVING  , payload  );
 if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
         let savedNote = await MODEL.save(      payload  );
@@ -148,8 +143,8 @@ if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
 if(tag_this) log_transition(cntrlStateKey, VIEW_SAVE_NOTE, payload);
     },
     //}}}
-//  VIEW_DELETE_NOTE     ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
-    VIEW_DELETE_NOTE: async (noteId) => {
+//   VIEW_DELETE_NOTE   ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
+    [VIEW_DELETE_NOTE]: async (noteId) => {
         changeState(          STATE4_DELETING, noteId   );
 if(tag_this) log_transition(cntrlStateKey, VIEW_DELETE_NOTE, noteId);
         /*...........*/ await MODEL.remove(    noteId   );
@@ -235,7 +230,6 @@ if(log_this)
  |4 🟠 **VFOLD**      | open-close   DETAILS      |
  |4 🟡 **VIEW**       | GUI-EVENTS   CNTRL-EVENT  |
  |5 🟢 **N_ARRAY**    | *MODEL* DATA       SOURCE |
- |6 🔵 **N_PROXY**    | *MODEL* GUI     INTERFACE |
  |6 🟣 **MODEL**      | *MODEL* STORAGE  FETCHING |
 }}}*/
 // 🟠 LOAD  ● onDOMContentLoaded {{{
@@ -254,9 +248,8 @@ let on_done_event = "BOOTSTRAP";
     on_done_event = load_next_module(on_done_event,   js_LINK                      , e);
     on_done_event = load_next_module(on_done_event,   VFOLD                        , e);
     on_done_event = load_next_module(on_done_event,   VIEW                         , e);
-    on_done_event = load_next_module(on_done_event,   N_ARRAY                      , e);
-    on_done_event = load_next_module(on_done_event,   N_PROXY                      , e);
-    on_done_event = load_next_module(on_done_event,   MODEL                        , e);
+    on_done_event = load_next_module(on_done_event,   N_ARRAY                      , e);    // BUS.on  ( N_FETCH_DOWNLOAD )
+    on_done_event = load_next_module(on_done_event,   MODEL                        , e);    // BUS.emit( N_FETCH_DOWNLOAD )
     /*...........*/ load_next_module(on_done_event, { name: "CNTRL" , onload , last:true }, e);
 
     // TRIGGER THE LOAD SEQUENCE
@@ -359,7 +352,7 @@ if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 //└────────────────────────────────────────────────────────────────────────────┘
 let changeState = function(newState, data = null) {
 // ⚠ {{{
-let caller = "CNTRL::changeState";
+let caller = "CNTRL.changeState";
 if(log_this) log(MODULE+caller+"%c from "+cntrlStateKey+"%c to "+newState, LBB, lbB+lbX[get_state_num(cntrlStateKey)], lbB+lbX[get_state_num(newState)]);
 if(log_this) {
     log("%c● called_by....:\t%c" + get_src_link()                     , lf3,lb0);
@@ -390,6 +383,8 @@ return { nname: "CNTRL"
     ,    onload
     ,    transition
 //  ,    subscribe
+    // DEBUG
+    , SM_STATES
 };
 //}}}
 })();

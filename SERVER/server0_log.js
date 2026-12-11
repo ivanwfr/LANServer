@@ -129,7 +129,7 @@ let to_html_requested = function(file_name,query)
     ;
 
 if(is_logging()) log_X("to_html_requested("+ file_name +") ...return "+!!state+"");
-//if(file_name.includes("js_notes")) log_X((state ? Y:R)+"...["+ file_name +"]\t... query=["+ prev_file_name +"]")
+//if(file_name.includes("js_NOTES")) log_X((state ? Y:R)+"...["+ file_name +"]\t... query=["+ prev_file_name +"]")
     return state;
 };
 /*}}}*/

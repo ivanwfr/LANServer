@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VFOLD.js      ● $APROJECTS/LANServer/SERVER       ● _TAG (261208:17h:33)
+//│ js_VFOLD.js      ● $APROJECTS/LANServer/SERVER       ● _TAG (261210:00h:56)
 //└────────────────────────────────────────────────────────────────────────────┘
 //{{{ DOC ● SAVE → LOAD ● [DETAILS open state] ● [CONTAINERS scrollTop]
 //┌────────────────────────────────────────────────────────────────────────────┐
@@ -324,7 +324,7 @@ let caller = "add_details_click_listeners";
 if(tag_this) log(MODULE+caller, LBB);
 
     // TOP CODE LINE NUMBER
-    document.querySelectorAll("BODY>PRE>.md.l")          // DETAILS having no #id
+    document.querySelectorAll("BODY>PRE>.md.l")             // TOP CODE BLOCK EM *l_num*
     .forEach((el) => {
             el.addEventListener("click", details_click_listener);
     });
@@ -389,6 +389,7 @@ if(tag_this) log(MODULE+caller, LBB);
     if(e.target.className.includes("md l"))
     {
         document.body.classList.toggle("md_l");
+        e.stopPropagation();    // stop bubbling from em up to parent details
         return;
     }
 

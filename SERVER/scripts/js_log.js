@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_log.js        ● $APROJECTS/LANServer/SERVER       ● _TAG (261207:02h:18)
+//│ js_log.js        ● $APROJECTS/LANServer/SERVER       ● _TAG (261209:19h:56)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -474,16 +474,14 @@ return { name: "js_log"
         tagging(state,"MODEL"    );
         tagging(state,"N_ARRAY"  );
         tagging(state,"N_FETCH"  );
-        tagging(state,"N_PROXY"  );
         tagging(state,"VIEW"     );
         return state;
     }
     , tag_NOTES: (state) => {
-        if(state == undefined) state = !tagging(state,"N_PROXY"); // DEFAULTS TO TOGGLE
+        if(state == undefined) state = !tagging(state,"N_ARRAY"); // DEFAULTS TO TOGGLE
         tagging(state,"BUS"      );
         tagging(state,"N_ARRAY"  );
         tagging(state,"N_FETCH"  );
-        tagging(state,"N_PROXY"  );
         return state;
     }
 

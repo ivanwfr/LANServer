@@ -1,9 +1,13 @@
 /*┌──────────────────────────────────────────────────────────────────────────┐*/
-/*│ style/to_html.css ● $APROJECTS/LANServer          ● _TAG (261203:02h:35) │*/
+/*│ style/to_html.css ● $APROJECTS/LANServer          ● _TAG (261210:16h:43) │*/
 /*└──────────────────────────────────────────────────────────────────────────┘*/
 #status_line { height: 2em; }
 h1,h2,h3,h4,h5,h6 { margin-block:      0; }
+/*{{{
+//.explain why this_▼▼▼▼▼▼▼▼▼▼▼
 h1,h2,h3,h4,h5,h6 { margin-left : -0.5em; margin-top: 1.0em; margin-bottom: 0.2em; }
+}}}*/
+h1,h2,h3,h4,h5,h6 {                       margin-top: 1.0em; margin-bottom: 0.2em; }
 /*{{{
 code { border: 3px double #F0FA; display: inline-block; }
 }}}*/

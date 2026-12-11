@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_BUS.js                                            ● _TAG (261207:23h:52)
+//│ js_BUS.js                                            ● _TAG (261210:23h:38)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -195,7 +195,7 @@ let sym    =         bypass_caller ?   b_X[4] :   b_X[3];
     log(MODULE_OUT+caller
                  + "%c "+sym+" "+(_caller || js_log.get_caller()).padEnd(22)
                //+ "%c "        + js_log.ellipsis(Object.values(details||"").toString(), 16).padEnd(16)
-                 + "%c "        + js_log.ellipsis( JSON.stringify(details||"")         , 32).padEnd(32)
+                 + "%c "        + js_log.ellipsis( JSON.stringify(details||"")         , 48).padEnd(48)
                  , lbB+l_x
                  , lbB+l_x
                  , lb0+l_x
@@ -381,34 +381,42 @@ if(tag_this) log("%c QUEUED events notification resumed: "+ queue.length +" pend
 //}}}
 // 🔵 PUBLIC        ● EVENT     ● STATE     ● API {{{
 //● EVENTS {{{
-const N_PROXY_DELETE_LAST_AUTO_SAVE = "N_PROXY:delete_LAST_AUTO_SAVE";
-const N_ARRAY_ADD                   = "N_ARRAY:add";
-const N_ARRAY_UPDATE                = "N_ARRAY:update";
-const N_PROXY_REQUEST_UPLOAD        = "N_PROXY:request_server_upload";
-const CNTRL_STATE_CHANGED           = "CNTRL:STATE_CHANGED";
-const LOCAL_STORE_ITEM              = "LOCAL_STORE_ITEM";
-const VIEW_LAYOUT_NOTES             = "VIEW_LAYOUT_NOTES";
+const EVENT5_CANCEL                 = "EVENT5_CANCEL";
 
-const VIEW_SELECT_NOTE              = "VIEW_SELECT_NOTE";     // emit by UI   NOTE TABLE
-const VIEW_SAVE_NOTE                = "VIEW_SAVE_NOTE";       // emit by UI   SAVE BUTTON
-const VIEW_DELETE_NOTE              = "VIEW_DELETE_NOTE";     // emit by UI   NOTE TABLE ❌ BUTTON
-const N_FETCH_NOTES_LOADED          = "N_FETCH_NOTES_LOADED"; // emit by DATA N_FETCH
-//nst EVENT5_CANCEL                 = "EVENT5_CANCEL";
+const CNTRL_STATE_CHANGED           =   "CNTRL.STATE_CHANGED";
 
-const EVENTS                = {        CNTRL_STATE_CHANGED
+const N_ARRAY_ADD                   = "N_ARRAY.ADD";
+const N_ARRAY_DELETE_LAST_AUTO_SAVE = "N_ARRAY.DELETE_LAST_AUTO_SAVE";
+const N_ARRAY_UPDATE                = "N_ARRAY.UPDATE";
+const N_ARRAY_UPDATED               = "N_ARRAY_UPDATED";
+
+const N_FETCH_NOTES_LOADED          = "N_FETCH.NOTES_LOADED";
+const N_FETCH_DOWNLOAD              = "N_FETCH.DOWNLOAD";
+const N_FETCH_REQUEST_UPLOAD        = "N_FETCH.UPLOAD";
+const N_FETCH_STATUS                = "N_FETCH.STATUS";
+
+const VIEW_DELETE_NOTE              =    "VIEW.DELETE_NOTE";     // emit by UI   NOTE TABLE ❌ BUTTON
+const VIEW_LAYOUT_NOTES             =    "VIEW.LAYOUT_NOTES";
+const VIEW_SAVE_NOTE                =    "VIEW.SAVE_NOTE";       // emit by UI   SAVE BUTTON
+const VIEW_SELECT_NOTE              =    "VIEW.SELECT_NOTE";     // emit by UI   NOTE TABLE
+
+const EVENTS                = {        EVENT5_CANCEL
+                            ,          CNTRL_STATE_CHANGED
+
+                            ,          N_ARRAY_ADD
+                            ,          N_ARRAY_DELETE_LAST_AUTO_SAVE
+                            ,          N_ARRAY_UPDATE
+                            ,          N_ARRAY_UPDATED
+
+                            ,          N_FETCH_DOWNLOAD
+                            ,          N_FETCH_NOTES_LOADED
+                            ,          N_FETCH_REQUEST_UPLOAD
+                            ,          N_FETCH_STATUS
 
                             ,          VIEW_DELETE_NOTE
                             ,          VIEW_LAYOUT_NOTES
                             ,          VIEW_SAVE_NOTE
                             ,          VIEW_SELECT_NOTE
-
-                            ,          N_PROXY_DELETE_LAST_AUTO_SAVE
-                            ,          N_PROXY_REQUEST_UPLOAD
-                            ,          N_ARRAY_ADD
-                            ,          N_ARRAY_UPDATE
-                            ,          N_FETCH_NOTES_LOADED
-
-                            ,          LOCAL_STORE_ITEM
                             };
 //}}}
 //● STATES {{{

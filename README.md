@@ -56,5 +56,5 @@ will be served on the Local Area Network IP:PORT address logged in the terminal.
 * Some files, containing `Vim-style-markers` (i.e. `{{{` and `}}}`) are equipped with
   JavaScript tooling to turn `fold sections` into `DETAILS-SUMMARY` HTML equivalent.
 * At load time, `js_linkify.js` embedded into the page header by the server will adjust the page layout.
-* Also, the embedded personal note taking script `js_notes.js` will add a `page notes section` at the bottom of those pages.
+* Also, the embedded personal note taking script `js_NOTES.js` will add a `page notes section` at the bottom of those pages.
 

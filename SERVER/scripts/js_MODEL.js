@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_MODEL.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261207:22h:01) │
+//│ js_MODEL.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261210:14h:48) │
 //└────────────────────────────────────────────────────────────────────────────┘
 // DOC {{{
 // SKELETON FOR SERVER/scripts/js_NOTES.js
@@ -10,19 +10,18 @@
 /* eslint-disable object-shorthand */
 
 /* exported MODEL       */
+/* globals  BUS         */
 /* globals  CNTRL       */
+/* globals  N_ARRAY     */
 /* globals  N_FETCH     */
-/* globals  N_PROXY     */
+/* globals  VIEW        */
 /* globals  js_log      */
-import {    N_FETCH     } from "./js_NOTES.js"  // (1)
-import {    N_PROXY     } from "./js_NOTES.js"  // get_nArray
+import {    BUS         } from "./js_BUS.js"
+import {    N_ARRAY     } from "./js_NOTES.js"
+import {    N_FETCH     } from "./js_NOTES.js"
+import {    VIEW        } from "./js_VIEW.js"
 import {    js_log      } from "./js_log.js"
 
-// (1) load_saved_notes
-//     onclick_SAVE
-//     note_4_onclick_check
-//     note_5_onclick_edit_text_index
-//     note_6_onclick_delete
 //}}}
 let MODEL   = (function() {
 // ⚠ INTERN log {{{
@@ -56,6 +55,11 @@ let LBB = lbB+lf1+"; background-color: #630; border: 3px inset #A50;";
 /* eslint-enable  no-unused-vars */
 //}}}
 //}}}
+// ⚠ INTERN BUS EVENTS {{{
+const {       N_FETCH_DOWNLOAD
+} = BUS.EVENTS;
+
+//}}}
     /*● onload    ● N_FETCH.load_saved_notes {{{*/
     let onload = function()
     {
@@ -63,37 +67,31 @@ let LBB = lbB+lf1+"; background-color: #630; border: 3px inset #A50;";
 let caller = "onload";
 if(tag_this) log(MODULE  + caller              , LBB);
 //}}}
-        let promise = N_FETCH.load_saved_notes();
-// ⚠ log {{{
-if(log_this) log("promise:", promise);
-//}}}
-        return promise;
+      //N_FETCH.load_saved_notes();
+        BUS.emit( N_FETCH_DOWNLOAD );
     };
     /*}}}*/
-    /*● save    ● N_PROXY.onclick_SAVE {{{*/
+    /*● save    ● VIEW.onclick_SAVE {{{*/
     let save    = function( payload )
     {
 // ⚠ log {{{
 let caller = "save";
 if(tag_this) log(MODULE  + caller+"(payload "+ JSON.stringify(payload) +")", LBB);
 //}}}
-        N_PROXY.onclick_SAVE( payload );
+        VIEW.onclick_SAVE( payload );
     };
     /*}}}*/
-    /*● check   ● N_PROXY.note_4_onclick_check {{{*/
+    /*● check   ● VIEW.note_4_onclick_check {{{*/
     let check = function(e, noteId)
     {
 // ⚠ log {{{
 let caller = "check";
 if(tag_this) log(MODULE  + caller+"(noteId "+noteId+")"                     , LBB);
 //}}}
-        let promise = N_PROXY.note_4_onclick_check(e, noteId);
-// ⚠ log {{{
-if(log_this) log("promise:", promise);
-//}}}
+        VIEW.note_4_onclick_check(e, noteId);
     };
     /*}}}*/
-    /*● edit    ● N_PROXY.note_5_onclick_edit {{{*/
+    /*● edit    ● VIEW.note_5_onclick_edit {{{*/
     let edit    = function( noteId )
     {
 // ⚠ log {{{
@@ -101,20 +99,34 @@ let caller = "edit";
 if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")"   , LBB);
 //}}}
         let index  = parseInt( noteId );
-        let nArray = N_PROXY.get_nArray();
-        N_PROXY.note_5_onclick_edit_text_index(nArray[index].text, index);
+        let nArray = N_ARRAY.get_nArray();
+        VIEW.note_5_onclick_edit_text_index(nArray[index].text, index);
     };
     /*}}}*/
-    /*● remove  ● N_PROXY.note_6_onclick_delete {{{*/
+    /*● remove  ● VIEW.note_6_onclick_delete {{{*/
     let remove  = function( noteId )
     {
 // ⚠ log {{{
 let caller = "remove";
 if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")", LBB);
 //}}}
-        N_PROXY.note_6_onclick_delete({}, noteId );
+        VIEW.note_6_onclick_delete({}, noteId );
     };
     /*}}}*/
+/*_ formatDate {{{*/
+let formatDate = function(timestamp)
+{
+  let date   = new Date(timestamp);
+
+  let year   = String(date.getFullYear ()    ).slice(-2);
+  let month  = String(date.getMonth    () + 1).padStart(2, "0");
+  let day    = String(date.getDate     ()    ).padStart(2, "0");
+  let hour   = String(date.getHours    ()    ).padStart(2, "0");
+  let minute = String(date.getMinutes  ()    ).padStart(2, "0");
+
+  return `${year}${month}${day}:${hour}.${minute}`;
+};
+/*}}}*/
 // ⚠ PUBLIC {{{
     return { name: "MODEL"
         ,    edit
@@ -129,8 +141,11 @@ if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")", LBB);
         //└────────────────────────────────────────────────────────────────────┘
         , onload
         , check
+        , formatDate
     };
 //}}}
 })();
+// ⚠ EXPORT MODEL {{{
 export { MODEL }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
 window . MODEL = MODEL;
+//}}}
