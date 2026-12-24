@@ -1,5 +1,5 @@
     //┌─────────────┬─────────┬─────────┬──────────────────────────────────────────┐
-    //│ js_NOTES.js │ N_ARRAY │ N_FETCH │                    ● _TAG (261223:23h:51)
+    //│ js_NOTES.js │ N_ARRAY │ N_FETCH │                    ● _TAG (261224:03h:07)
 //└─────────────┴─────────┴─────────┴──────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -93,7 +93,7 @@ let get_N_FETCH_EVENT_HANDLER_PAYLOAD_MODULE = function()
 {
     return { /*BUS.on*/ [N_ARRAY_UPDATED       ]: { handler: N_FETCH.update_nArray_observers, payload: ["nArray"        ] , module: "N_FETCH" }
         ,    /*BUS.on*/ [N_FETCH_DOWNLOAD      ]: { handler: N_FETCH.load_saved_notes       , payload: [                ] , module: "N_FETCH" }
-        ,    /*BUS.on*/ [N_FETCH_REQUEST_UPLOAD]: { handler: N_FETCH.request_server_upload  , payload: ["reason"        ] , module: "N_FETCH" }
+        ,    /*BUS.on*/ [N_FETCH_REQUEST_UPLOAD]: { handler: N_FETCH.request_server_upload  , payload: ["upload_reason" ] , module: "N_FETCH" }
     };
 };
 
@@ -258,7 +258,7 @@ if(tag_this) log(MODULE+caller, LBB);
 //}}}
     let text = payload.text;
     nArray.push({ text, timestamp: Date.now() });
-    BUS.emit(N_ARRAY_UPDATED, { data: nArray });
+    BUS.emit(N_ARRAY_UPDATED, { nArray });
     return nArray.length - 1;
 };
 //}}}
@@ -276,7 +276,7 @@ if(tag_this) log(MODULE+caller+"%c #"+      (payload.index+1), LBB, lbB);
     let { index, text } = payload;
 
     if((nArray.length == 0) || (nArray.length <= index))
-        return add(text);
+        return add({ text });
 
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ ● UPDATE TEXT
@@ -287,7 +287,7 @@ if(tag_this) log(MODULE+caller+"%c #"+      (payload.index+1), LBB, lbB);
         ,                        text
         ,                   timestamp: nArray[index].timestamp
     });
-    BUS.emit(N_ARRAY_UPDATED, { data: nArray });
+    BUS.emit(N_ARRAY_UPDATED, { nArray });
 
     return index;
 };
@@ -356,7 +356,7 @@ if(tag_this) log(MODULE+caller+"%c #"+ nArray.length, LBB, lbB);
     //└────────────────────────────────────────────────────────────────────────┘
     delete_nArray_trashed_imported_note( imported_note );
 
-    BUS.emit(N_ARRAY_UPDATED, { data: nArray });
+    BUS.emit(N_ARRAY_UPDATED, { nArray });
 };
 //}}}
 //}}}
@@ -744,7 +744,7 @@ if(log_this) log( " ▲ "+ upload_pending_reason       +"\n"
     .then ((    data) => {
         if(tag_this) log("Notes upload status:", data);
 
-        request_server_upload( { reason: "" });
+        request_server_upload( { upload_reason: "" });
     })
     .catch((err) => { /* eslint-disable-line no-unused-vars */
         /*console.error("Notes upload failed:",  err);*/
