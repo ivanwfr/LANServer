@@ -1,5 +1,5 @@
 /*┌──────────────────────────────────────────────────────────────────────────┐*/
-/*│ style/to_html.css ● $APROJECTS/LANServer          ● _TAG (261210:16h:43) │*/
+/*│ style/to_html.css ● $APROJECTS/LANServer          ● _TAG (261223:15h:07) │*/
 /*└──────────────────────────────────────────────────────────────────────────┘*/
 #status_line { height: 2em; }
 h1,h2,h3,h4,h5,h6 { margin-block:      0; }
@@ -49,17 +49,18 @@ summary:hover::after {
 .md_l EM.md.l { color: violet; font-weight: 100; letter-spacing: 0.2em; }
 
 .md {
-    display          : inline-block;
-               color : #FFF;
-    border-radius    :   0.2em;
-    padding          : 0 0.2em;
-    border           : 1px solid #888;
     cursor           : pointer;
+    display          : inline-block;
+    color            : #FFF;
+    /*{{{
+    border-radius    : 2px;
+    outline          : 1px solid #8888;
+    }}}*/
 }
 
 .md.i { font-style   : italic; background-color : #020A !important; border-color : #0F04; color : #EFE; padding: 0 0.4em; }
-.md.b { font-weight  :   bold; background-color : #700A !important; border-color : #F004; color : #FEE; }
-.md.c { font-weight  :   bold; background-color : #008A !important; border-color : #00FD; color : #EEF; }
+.md.b { font-weight  :   bold; background-color : #700A !important; border-color : #F004; color : #F08; }
+.md.c { font-weight  :   bold; background-color : #008A !important; border-color : #00FD; color : #0EF; }
 .md.d { font-weight  :    100; background-color : #000A !important; border-color : #640D; color : #AAA; text-decoration: line-through; }
 .md.s { font-weight  :    100; background-color : #440A !important; border-color : #640D; color : #EA0; }
 .md.m { font-weight  :   bold; background-color : #0F02 !important; border-color : #0F34; color : #0F0; border-radius:  0.3em; padding: 0 0.2em; }

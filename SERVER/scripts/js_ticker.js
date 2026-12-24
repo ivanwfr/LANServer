@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_ticker.js    ● $APROJECTS/LANServer/SERVER       ● _TAG (261207:02h:18) │
+//│ js_ticker.js    ● $APROJECTS/LANServer/SERVER       ● _TAG (261221:17h:26) │
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -16,10 +16,10 @@ let   tag_this = false || log_this;
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "js_ticker"
-                 , module_num  : 0
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "js_ticker"
+                , module_num : 0
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -277,8 +277,6 @@ return {  setInterval
     ,     stop
     ,     changeHandler
     ,     changeInterval
-    , get tag_this()    { return tag_this      ; }
-    , set tag_this(val) {        tag_this = val; }
 };
 //}}}
 })();

@@ -1,5 +1,5 @@
 /*┌──────────────────────────────────────────────────────────────────────────┐*/
-/*│ ● SERVER/style/notes.css  ● $APROJECTS/LANServer  ● _TAG (261203:22h:23) │*/
+/*│ ● SERVER/style/notes.css  ● $APROJECTS/LANServer  ● _TAG (261216:19h:36) │*/
 /*│ ● SERVER/style/to_html.css                                                 │*/
 /*└──────────────────────────────────────────────────────────────────────────┘*/
 #symbol * { scrollbar-width: thin; }
@@ -169,6 +169,9 @@ min-height          : 8em;
 /*{{{
     rotate          : -45deg;
 }}}*/
+}
+#note_DETAILS.empty #note_input_TA {
+    background-color: #000;
 }
 /*}}}*/
 #note_DETAILS>SUMMARY { /*{{{*/
@@ -355,8 +358,8 @@ min-height          : 8em;
           .check_button::before  { content:  "🚧"; }
  .checked .check_button::before  { content:   "✔"; }
 }}}*/
-          .check_button::before  { content:  "🔵"; }
- .checked .check_button::before  { content:  "✅"; }
+          .check_button::before  { content:  "‼"; }
+ .checked .check_button::before  { content:  "√"; } /*✅*/
   .check_button.onShift::before  { font-size: 150%; border: 1px solid white; }
 /*}}}*/
 /* checked  ● TEXTAREA  ● note_row {{{*/

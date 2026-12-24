@@ -1,25 +1,21 @@
-//┌─────────────┬─────────┬─────────┬──────────────────────────────────────────┐
-//│ js_NOTES.js │ N_ARRAY │ N_FETCH │                    ● _TAG (261210:23h:39)
+    //┌─────────────┬─────────┬─────────┬──────────────────────────────────────────┐
+    //│ js_NOTES.js │ N_ARRAY │ N_FETCH │                    ● _TAG (261223:23h:51)
 //└─────────────┴─────────┴─────────┴──────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
 /* exported N_ARRAY     */
 /* exported N_FETCH     */
 /* globals  BUS         */
-/* globals  MODEL       */
-/* globals  VIEW        */
-/* globals  VINPUT      */
 /* globals  js_log      */
 /* globals  js_store    */
 import {    BUS         } from "./js_BUS.js"
-import {    MODEL       } from "./js_MODEL.js"
-import {    VIEW        } from "./js_VIEW.js"
-import {    VINPUT      } from "./js_VINPUT.js"
 import {    js_log      } from "./js_log.js"
 import {    js_store    } from "./js_store.js"
 
 //}}}
 // 🔴 N_ARRAY {{{
+/* eslint-disable dot-notation */
+/* eslint-disable quotes */
 //┌────────────────────────────────────────────────────────────────────────────┐
 //│ 🚧 ** only accessed by N_ARRAY **
 //└────────────────────────────────────────────────────────────────────────────┘
@@ -30,10 +26,10 @@ let log_this = false;
 let tag_this = false || log_this;
 // ⚠ log {{{
 /* eslint-disable no-unused-vars */
-js_log.register( { module_name : "N_ARRAY"
-                 , module_num  : 4
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "N_ARRAY"
+                , module_num : 4
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -56,12 +52,19 @@ let LBB = lbB+lf7+"; background-color: #000; border: 3px inset #A50;";
 //}}}
 // ⚠ INTERN BUS EVENTS {{{
 const {       N_ARRAY_ADD
-    ,         N_ARRAY_DELETE_LAST_AUTO_SAVE
+    ,         N_ARRAY_DELETE_NOTE
+    ,         N_ARRAY_EMPTY_TRASH
+    ,         N_ARRAY_IMPORT_BUFFER
     ,         N_ARRAY_UPDATE
     ,         N_ARRAY_UPDATED
     ,         N_FETCH_DOWNLOAD
     ,         N_FETCH_REQUEST_UPLOAD
+    ,         CNTRL_UPDATE_TRASH
 } = BUS.EVENTS;
+//}}}
+// ⚠ INTERN BUS STRINGS {{{
+const {       TRASHED_NOTE_HEADER
+} = BUS.STRINGS;
 
 //}}}
 // ⚠ PRIVATE ● nArray ● nArray_trashed {{{
@@ -74,82 +77,43 @@ const FOLD_OPEN = "{{{";
 const FOLD_CLOSE= "}}}"; /* eslint-disable-line no-unused-vars */
 const NOTE_H_SEP = " ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●"+FOLD_OPEN+"1";
 //}}}
-/*◯  LOAD {{{*/
+//  onload {{{
+
+let get_N_ARRAY_EVENT_HANDLER_PAYLOAD_MODULE = function()
+{
+    return { /*BUS.on*/ [N_ARRAY_ADD           ]: { handler: N_ARRAY.add                    , payload: ["text"          ] , module: "N_ARRAY" }
+        ,    /*BUS.on*/ [N_ARRAY_DELETE_NOTE   ]: { handler: N_ARRAY.delete_nArray_at_index , payload: ["index"         ] , module: "N_ARRAY" }
+        ,    /*BUS.on*/ [N_ARRAY_EMPTY_TRASH   ]: { handler: N_ARRAY.delete_nArray_trashed  , payload: [                ] , module: "N_ARRAY" }
+        ,    /*BUS.on*/ [N_ARRAY_IMPORT_BUFFER ]: { handler: N_ARRAY.import_buffer          , payload: ["buffer"        ] , module: "N_ARRAY" }
+        ,    /*BUS.on*/ [N_ARRAY_UPDATE        ]: { handler: N_ARRAY.update                 , payload: ["index", "text" ] , module: "N_ARRAY" }
+    };
+};
+
+let get_N_FETCH_EVENT_HANDLER_PAYLOAD_MODULE = function()
+{
+    return { /*BUS.on*/ [N_ARRAY_UPDATED       ]: { handler: N_FETCH.update_nArray_observers, payload: ["nArray"        ] , module: "N_FETCH" }
+        ,    /*BUS.on*/ [N_FETCH_DOWNLOAD      ]: { handler: N_FETCH.load_saved_notes       , payload: [                ] , module: "N_FETCH" }
+        ,    /*BUS.on*/ [N_FETCH_REQUEST_UPLOAD]: { handler: N_FETCH.request_server_upload  , payload: ["reason"        ] , module: "N_FETCH" }
+    };
+};
+
 let onload = function()
 {
 // ⚠ log {{{
 let caller = "onload";
-if(tag_this) log(MODULE+caller, LBB);
+if(tag_this || BUS.tag_this) log(MODULE+caller, LBB);
 //}}}
 
-    BUS.on( N_ARRAY_ADD                   , (payload) => add   (                payload.text ), "N_ARRAY.add"   );
-    BUS.on( N_ARRAY_UPDATE                , (payload) => update( payload.index, payload.text ), "N_ARRAY.update");
-    BUS.on( N_ARRAY_DELETE_LAST_AUTO_SAVE ,              delete_LAST_AUTO_SAVE                                  );
+    let b_h_p_m
+        = {   ...get_N_ARRAY_EVENT_HANDLER_PAYLOAD_MODULE()
+            , ...get_N_FETCH_EVENT_HANDLER_PAYLOAD_MODULE() };
 
-    BUS.on( N_ARRAY_UPDATED               , N_FETCH.update_nArray_observers );
-    BUS.on( N_FETCH_DOWNLOAD              , N_FETCH.load_saved_notes        );
-    BUS.on( N_FETCH_REQUEST_UPLOAD        , N_FETCH.request_server_upload   );
-};
-//}}}
-// 🔴 AUTO_SAVE_LAST {{{
-/*_ delete_LAST_AUTO_SAVE {{{*/
-let delete_LAST_AUTO_SAVE = function()
-{
-// ⚠ log {{{
-let caller = "delete_LAST_AUTO_SAVE";
-if(tag_this) log(MODULE+caller+"%c nArray.length = "+ nArray.length, LBB, lbB);
-//}}}
-    if( !is_last_note_AUTO_SAVE()  )
+    for(let e_type of Object.keys(b_h_p_m))
     {
-if(tag_this) log(MODULE+caller+"%c NO AUTO SAVE NOTE TO DELETE", LBB, lbB+lf8);
-
-        return false;
-    }
-    else {
-if(tag_this) log(MODULE+caller+"%c DELETING AUTO SAVE NOTE #"+(nArray.length-1), LBB, lbB+lf3);
-if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-
-        nArray.splice(nArray.length-1, 1);
-        return true;
+        let {           handler, payload, module } = b_h_p_m[ e_type ];
+        BUS.on( e_type, handler, payload, module );
     }
 };
-//}}}
-/*_ is_last_note_index {{{*/
-let is_last_note_index = function(index)
-{
-    return (        index >= 0        )
-        && (nArray.length >  0        )
-        && (nArray.length == (index-1))
-    ;
-};
-//}}}
-/*_ is_last_note_AUTO_SAVE {{{*/
-let is_last_note_AUTO_SAVE_evidence_cache;
-let is_last_note_AUTO_SAVE = function()
-{
-// ⚠ log {{{
-let caller = "is_last_note_AUTO_SAVE";
-    let is_last_note_AUTO_SAVE_evidence;
-//}}}
-
-    if(!nArray.length)
-        is_last_note_AUTO_SAVE_evidence = "NO SAVED NOTES YET";
-
-    else if(!nArray[nArray.length-1].text.startsWith(VIEW.AUTO_SAVE_TAG))
-        is_last_note_AUTO_SAVE_evidence = "NO AUTO_SAVE_TAG IN LAST NOTE";
-
-// ⚠ log some change {{{
-if(is_last_note_AUTO_SAVE_evidence != is_last_note_AUTO_SAVE_evidence_cache)
-{
-// ⚠ log {{{
-if(tag_this) log(MODULE+caller+"%c "+(is_last_note_AUTO_SAVE_evidence ? is_last_note_AUTO_SAVE_evidence:"YES, IT IS!"), LBB, lbB);
-//}}}
-    is_last_note_AUTO_SAVE_evidence_cache = is_last_note_AUTO_SAVE_evidence;
-}
-//}}}
-    return  (is_last_note_AUTO_SAVE_evidence == undefined); // ...return **No evidence why not**
-};
-//}}}
 //}}}
 // 🟤 SET-GET nArray {{{
 let set_nArray               = function(data) { nArray               = data; };
@@ -163,7 +127,7 @@ let get_nArray_buffer = function()
         .forEach((note) => buffer += ""
                  + (note.checked ? "🟢":"🔵")           +" "
                  +              "Note "+" #"+ String(index++).padStart(3) +" "
-                 + MODEL.formatDate( note.timestamp )   +" "
+                 + formatDate( note.timestamp )   +" "
                  + NOTE_H_SEP                           +"\n"
                  + note.text                            +"\n\n"
                 );
@@ -180,13 +144,68 @@ if(tag_this) log( JSON.parse( body ) );
     return body;
 };
 //}}}
+/*● import_buffer {{{*/
+let import_buffer = function(payload)
+{
+// ⚠ log {{{
+let caller = "import_buffer";
+//( !BUS.assert_handler_payload_keys(caller, payload, ["buffer"]) ) return;
+if(tag_this) log(MODULE+caller+" "+payload.buffer.length+" bytes", LBB);
+//}}}
+    // parse pasted lines {{{
+    let lines = payload.buffer.split("\n");
+    let text  = "";
+    let imported_notes_count = 0;
+    for(let i = 0; i < lines.length; ++i)
+    {
+        // 1/2 TRASHED_NOTE_HEADER ➔ FLUSH PREVIOUS {{{
+        let line = lines[i];
+        if( line.includes( TRASHED_NOTE_HEADER ) )
+        {
+            // 🔴 FLUSH PENDING RECOLLECTED_NOTE
+            /**/text = text.trim();
+            if( text ) {
+                import_note( { text , timestamp: Date.now() } );
+                imported_notes_count += 1;
+            }
+            // 🟠 SKIP "Node #..." LINE
+            text = "";
+        }
+        //}}}
+        // 2/2 NEXT LINE OF TEXT
+        else {
+            //┌────────────────────────────────────────────────────────────────────────────┐
+            //│ FIRST LINE: Import should **auto-number** added notes
+            //│ [ ] ...but not not those starting with a number marker
+            //│       !match(/^\d+\s/)
+            //└────────────────────────────────────────────────────────────────────────────┘
+            if(!text && !line.match(/^\s*\d+\.\s+/))
+            {
+                text = (nArray.length + 1) +". ";
+            }
+            text    += line+"\n";
+        }
+    }
+    // 🟡 FLUSH PENDING RECOLLECTED_NOTE
+    /**/text = text.trim();
+    if( text ) {
+        import_note( { text , timestamp: Date.now() } );
+        imported_notes_count += 1;
+    }
+    //}}}
+    // N_FETCH_REQUEST_UPLOAD + layout_notes {{{
+    if( imported_notes_count )
+    {
+        let reason = "Note (x"+ nArray.length +") " +" IMPORTED";
+        BUS.emit(N_FETCH_REQUEST_UPLOAD , { reason });
+        BUS.emit(CNTRL_UPDATE_TRASH, { reason });
+    }
+    //}}}
+};
+/*}}}*/
 //}}}
 // 🟤 SET-GET nArray_trashed {{{
 /*_ get_nArray_trashed_buffer {{{*/
-//{{{
-const TRASHED_NOTE_HEADER = "TRASHED NOTE";
-
-//}}}
 let get_nArray_trashed_buffer = function()
 {
     let buffer = "";
@@ -195,7 +214,7 @@ let get_nArray_trashed_buffer = function()
         .forEach(  (note) => buffer += ""
                  + (note.checked ? "🟢":"🔵")           +" "
                  + TRASHED_NOTE_HEADER +" #"+ String(index++).padStart(3) +" "
-                 + MODEL.formatDate( note.timestamp )   +" "
+                 + formatDate( note.timestamp )   +" "
                  + NOTE_H_SEP                           +"\n"
                  + note.text                            +"\n\n"
                 );
@@ -231,24 +250,31 @@ let set_checked = function(index,state)
 //}}}
 // 🟡 CRUD ● DELETE ● ADD ● UPDATE {{{
 /*_ add {{{*/
-let add = function(text)
+let add = function(payload)
 {
-    nArray.push({ text, timestamp: Date.now() });
 // ⚠ log {{{
 let caller = "add";
-if(tag_this) log(MODULE+caller+"%c #"+ nArray.length, LBB, lbB);
-if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+if(tag_this) log(MODULE+caller, LBB);
 //}}}
-    BUS.emit(N_ARRAY_UPDATED, nArray);
+    let text = payload.text;
+    nArray.push({ text, timestamp: Date.now() });
+    BUS.emit(N_ARRAY_UPDATED, { data: nArray });
     return nArray.length - 1;
 };
 //}}}
 /*_ update {{{*/
-let update = function(index,text)
+let update = function(payload)
 {
+// ⚠ log {{{
+let caller = "update";
+if(tag_this) log(MODULE+caller+"%c #"+      (payload.index+1), LBB, lbB);
+//}}}
+
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ ADD A NEW NOTE WHEN UPDATE-INDEX IS OUT OF RANGE
     //└────────────────────────────────────────────────────────────────────────┘
+    let { index, text } = payload;
+
     if((nArray.length == 0) || (nArray.length <= index))
         return add(text);
 
@@ -261,40 +287,56 @@ let update = function(index,text)
         ,                        text
         ,                   timestamp: nArray[index].timestamp
     });
-    BUS.emit(N_ARRAY_UPDATED, nArray);
+    BUS.emit(N_ARRAY_UPDATED, { data: nArray });
 
-// ⚠ log {{{
-let caller = "update";
-if(tag_this) log(MODULE+caller+"%c #"+ (index+1), LBB, lbB);
-if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-//}}}
     return index;
 };
 //}}}
-/*_ DELETE_nArray_index {{{*/
-let DELETE_nArray_index = function(index)
+/*_ delete_nArray_at_index {{{*/
+let delete_nArray_at_index = function(payload)
 {
 // ⚠ log {{{
-let caller = "DELETE_nArray_index";
-if(tag_this) log(MODULE+caller+"%c #"+ (index+1), LBB, lbB);
+let caller = "delete_nArray_at_index";
+//( !BUS.assert_handler_payload_keys(caller, payload, ["index"]) ) return;
+if(tag_this) log(MODULE+caller, LBB);
 //}}}
-    let  deleted_note = nArray.splice(index, 1)[0];
+    if(   (payload.index <  0            )
+       || (payload.index >= nArray.length))
+        debugger;
 
-    if( !deleted_note.text.startsWith(VIEW.AUTO_SAVE_TAG) )
-        nArray_trashed.push( deleted_note );
-    return nArray_trashed.length;
+    let  deleted_note = nArray.splice(payload.index, 1)[0];
+
+    if( !deleted_note)
+        debugger;
+
+    // STORE DELETED NOTE INTO TRASH
+    nArray_trashed.push( deleted_note );
 };
 //}}}
-/*_ DELETE_nArray_trashed_index {{{*/
-let DELETE_nArray_trashed_index = function(index)
+/*_ delete_nArray_trashed {{{*/
+let delete_nArray_trashed = function()
 {
 // ⚠ log {{{
-let caller = "DELETE_nArray_trashed_index";
-if(tag_this) log(MODULE+caller+"%c #"+ (index+1), LBB, lbB);
+let caller = "delete_nArray_trashed";
+if(tag_this) log(MODULE+caller, LBB);
 //}}}
-    index    = parseInt(index);
-    if(index < 0) nArray_trashed = [];
-    else          nArray_trashed.splice(index, 1);
+    delete_nArray_trashed_at_index(-1);
+};
+//}}}
+/*_ delete_nArray_trashed_at_index {{{*/
+let delete_nArray_trashed_at_index = function(index)
+{
+// ⚠ log {{{
+let caller = "delete_nArray_trashed_at_index";
+if(tag_this) log(MODULE+caller+"%c #"+ index, LBB, lbB);
+//}}}
+    if(index < 0) {
+        nArray_trashed = [];
+        BUS.emit(CNTRL_UPDATE_TRASH, { reason: caller });
+    }
+    else {
+        nArray_trashed.splice(index, 1);
+    }
 };
 //}}}
 /*_ import_note {{{*/
@@ -312,18 +354,18 @@ if(tag_this) log(MODULE+caller+"%c #"+ nArray.length, LBB, lbB);
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ WHEN RESTORING A DELETED NOTE, REMOVE IT FROM THE DELETED NOTES ARRAY
     //└────────────────────────────────────────────────────────────────────────┘
-    DELETE_nArray_trashed_imported_note( imported_note );
+    delete_nArray_trashed_imported_note( imported_note );
 
-    BUS.emit(N_ARRAY_UPDATED, nArray);
+    BUS.emit(N_ARRAY_UPDATED, { data: nArray });
 };
 //}}}
 //}}}
-// PRIVATE ● DELETE_nArray_trashed_imported_note {{{
-/*_ DELETE_nArray_trashed_imported_note {{{*/
-let DELETE_nArray_trashed_imported_note = function(imported_note)
+// PRIVATE ● delete_nArray_trashed_imported_note {{{
+/*_ delete_nArray_trashed_imported_note {{{*/
+let delete_nArray_trashed_imported_note = function(imported_note)
 {
 // ⚠ log {{{
-let caller = "DELETE_nArray_trashed_imported_note";
+let caller = "delete_nArray_trashed_imported_note";
 if(tag_this) log(MODULE+caller, LBB);
 //}}}
     let imported_text
@@ -333,131 +375,60 @@ if(tag_this) log(MODULE+caller, LBB);
     {
         if( nArray_trashed[index].text.includes( imported_text ))
         {
-            DELETE_nArray_trashed_index( index );
+            delete_nArray_trashed_at_index( index );
             return;
         }
     }
 };
 //}}}
+/*_ formatDate {{{*/
+let formatDate = function(timestamp)
+{
+  let date   = new Date(timestamp);
+
+  let year   = String(date.getFullYear ()    ).slice(-2);
+  let month  = String(date.getMonth    () + 1).padStart(2, "0");
+  let day    = String(date.getDate     ()    ).padStart(2, "0");
+  let hour   = String(date.getHours    ()    ).padStart(2, "0");
+  let minute = String(date.getMinutes  ()    ).padStart(2, "0");
+
+  return `${year}${month}${day}:${hour}.${minute}`;
+};
+/*}}}*/
 //}}}
 // ⚠ PUBLIC {{{
 return { name: "N_ARRAY"
     ,           NOTE_H_SEP
-    // *LOAD*         ● onload {{{
-    //┌────────────────────────────────────────────────────────────────────────┐
+    // LOAD
     ,    onload
-    //│ CNTRL.onload
-    //└────────────────────────────────────────────────────────────────────────┘
-    //}}}
-    // SET nArray {{{
-    //┌────────────────────────────────────────────────────────────────────────┐
-    , set_nArray
-    //│ N_ARRAY  load_server_notes
-    //│ N_ARRAY  load_device_notes
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
+
+    // SET nArray
     , add
-    //│ VIEW     onclick_SAVE
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    , update
-    //│ VIEW     onclick_SAVE
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
+    , delete_nArray_at_index
+    , delete_nArray_trashed
+    , import_buffer
     , import_note
-    //│ N_ARRAY  note_2_onclick_import
-    //│ N_ARRAY  note_2_onclick_import
-    //└────────────────────────────────────────────────────────────────────────┘
-    //}}}
-    // GET nArray {{{
-    //┌────────────────────────────────────────────────────────────────────────┐
+    , set_nArray
+    , update
+
+    // GET nArray
     , get_nArray_body
-    //│ N_FETCH  upload_notes_to_server
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
     , get_nArray      : () => nArray
-    , get_NOTES_count : () => nArray.length - (is_last_note_AUTO_SAVE() ? 1: 0)
-    //│ TODO
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
+    , get_notes_count : () => nArray.length
     , get_nArray_buffer
-    //│ N_ARRAY  note_3_onclick_export
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
     , get_nArray_length
-    //│ N_FETCH  upload_notes_to_server
-    //│ N_ARRAY   load_device_notes
-    //│ N_ARRAY   load_server_notes
-    //│ VIEW      onclick_SAVE
-    //│ N_ARRAY   note_2_onclick_import
-    //│ N_ARRAY   note_3_onclick_export
-    //│ N_ARRAY   note_6_onclick_delete
-    //└────────────────────────────────────────────────────────────────────────┘
-    //}}}
-    // GET nArray_trashed {{{
-    //┌────────────────────────────────────────────────────────────────────────┐
+
+    // GET nArray_trashed
     , get_nArray_trashed()     { return nArray_trashed; }
-    //│ N_ARRAY  DELETE_nArray_trashed_imported_note
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
     , get_nArray_trashed_buffer
-    //│ N_ARRAY  note_7_onclick_purge
-    //│ N_ARRAY  update_notes_trashed_BUTTO
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
     , get_nArray_trashed_length
-    //│ N_ARRAY  prompt_purge_deleted_notes_BUTTON
-    //│ N_ARRAY  note_7_onclick_purge
-    //│ N_ARRAY  update_notes_trashed_BUTTON
-    //└────────────────────────────────────────────────────────────────────────┘
-    //}}}
-    // SET checked {{{
-    //┌────────────────────────────────────────────────────────────────────────┐
+
+    // SET checked
     , set_checked
-    //│ N_ARRAY  note_4_onclick_check
-    //└────────────────────────────────────────────────────────────────────────┘
-    //}}}
-    // GET checked {{{
-    //┌────────────────────────────────────────────────────────────────────────┐
+
+    // GET checked
     , get_checked
-    //│ N_ARRAY  note_4_onclick_check
-    //│ N_ARRAY  note_5_onclick_edit_text_index
-    //└────────────────────────────────────────────────────────────────────────┘
-    //}}}
-    // DELETE {{{
-    //┌────────────────────────────────────────────────────────────────────────┐
-    , delete_LAST_AUTO_SAVE
-    //│ VIEW     onclick_SAVE
-    //│ N_ARRAY  delete_LAST_AUTO_SAVE
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    , DELETE_nArray_index
-    //│ N_ARRAY  note_6_onclick_delete
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    , DELETE_nArray_trashed_index
-    //│ N_ARRAY  note_7_onclick_purge
-    //│ N_ARRAY  DELETE_nArray_trashed_imported_note
-    //└────────────────────────────────────────────────────────────────────────┘
-    //}}}
-    // *AUTO_SAVE*    ● last    ● index {{{
-    //┌────────────────────────────────────────────────────────────────────────┐
-    , is_last_note_AUTO_SAVE
-    //│ js_VIEW     standout_note_at_index
-    //│ js_VIEW     save_note_auto
-    //│ js_VIEW     save_note_auto
-    //│ js_VIEW     get_input_auto_insert_prefix
-    //│ N_ARRAY       note_2_onclick_import
-    //│ N_ARRAY       note_4_onclick_check
-    //│ N_ARRAY       note_6_onclick_delete
-    //│ N_ARRAY       delete_LAST_AUTO_SAVE
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    , is_last_note_index
-    //│ N_ARRAY  note_4_onclick_check
-    //└────────────────────────────────────────────────────────────────────────┘
-    //}}}
-    , TRASHED_NOTE_HEADER
+
 };
 //}}}
 })();
@@ -474,10 +445,10 @@ let log_this = false;
 let tag_this = false || log_this;
 //{{{
 /* eslint-disable no-unused-vars */
-js_log.register( { module_name : "N_FETCH"
-                 , module_num  : 1
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "N_FETCH"
+                , module_num : 5
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -501,6 +472,7 @@ let LBB = lbB+lf1+"; background-color: #210; border: 3px inset #A50;";
 // ⚠ INTERN BUS EVENTS {{{
 const {      N_FETCH_STATUS
       ,      N_FETCH_NOTES_LOADED
+      ,      VINPUT_LOAD_AND_SYNC
       } = BUS.EVENTS;
 //}}}
 // const {{{
@@ -514,12 +486,11 @@ const NOTES_LOADED_NONE        = "⚫ nothing yet for this file";
 /*● load_saved_notes {{{*/
 let load_saved_notes = function()
 {
-    // ⚠ log {{{
-    let caller = "load_saved_notes";
-    let notes_storage_key = get_notes_storage_key();
-    if(tag_this) log(MODULE+caller+" "+ notes_storage_key, LBB);
-    if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-    //}}}
+// ⚠ log {{{
+let caller = "load_saved_notes";
+let notes_storage_key = get_notes_storage_key();
+if(tag_this) log(MODULE+caller+" "+ notes_storage_key, LBB);
+//}}}
     let promise = fetch("/fetch_notes?notes_storage_key="+notes_storage_key)
         .then (( res  ) => res.json())
         .then (( data ) => load_server_notes(data))
@@ -562,7 +533,7 @@ if(tag_this) log("\t%c"+(data.length)+" notes loaded from server", LBB);
         if( notes_count )
             notes_loaded_from   = NOTES_LOADED_FROM_SERVER;
         // BACKUP SERVER-SIDE NOTES INTO localStorage
-        if( N_ARRAY.get_NOTES_count() )
+        if( N_ARRAY.get_notes_count() )
             localStorage.setItem(   get_notes_storage_key(), JSON.stringify(N_ARRAY.get_nArray()));
         else
             localStorage.removeItem(get_notes_storage_key());
@@ -628,31 +599,32 @@ if(tag_this) log(MODULE+caller, LBB);
 
     N_ARRAY.set_nArray( data );
 
-    update_nArray_observers( data );
+    update_nArray_observers( { nArray: data } );
 
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ RESTORE PREVIOUS SESSION INPUT CONTENT:
     //│ note_input_TA may contain one of the saved note .. resume editing
     //└────────────────────────────────────────────────────────────────┘
-    VINPUT.input_load();
+    BUS.emit(VINPUT_LOAD_AND_SYNC, { nArray: data });
 };
 /*}}}*/
 /*_ update_nArray_observers {{{*/
-let update_nArray_observers = function(data)
+let update_nArray_observers = function(payload)
 {
 // ⚠ log {{{
-let caller = "update_nArray_observers ";
-if(tag_this) log(MODULE+caller +" (data "+ (typeof data[0]) +"): "
-                 +((typeof data[0] == "object") ? Object.keys(data[0])
-                   :                                          data[0]), LBB);
-//(tag_this && data[0]) log("\t%c Note #1:", LBB, data[0]);
+let caller = "update_nArray_observers";
+//( !BUS.assert_handler_payload_keys(caller, payload, ["nArray"]) ) return;
+
+if(tag_this) log(MODULE+caller +" (payload.nArray "+            (typeof payload.nArray[0]) +"): "
+                 +((typeof payload.nArray[0] == "object") ? Object.keys(payload.nArray[0])
+                   :                                                  payload.nArray[0]), LBB);
 //}}}
 
     // UPDATE LISTENERS
     let page_fileName = js_store.get_page_fileName() ;
 
-    let payload
-        = { nArray           : data
+    payload
+        = { nArray           : payload.nArray
           , notes_loaded_from
           , page_fileName
           , standout_index   : -1
@@ -660,7 +632,6 @@ if(tag_this) log(MODULE+caller +" (data "+ (typeof data[0]) +"): "
         };
 
     BUS.emit(N_FETCH_NOTES_LOADED, payload);
-  //VIEW.layout_notes(N_ARRAY.get_nArray(), index, caller+": "+ notes_loaded_from);
 };
 /*}}}*/
 //┌────────────────────────────────────────────────────────────────────────────┐
@@ -671,13 +642,15 @@ if(tag_this) log(MODULE+caller +" (data "+ (typeof data[0]) +"): "
 const UPLOAD_PENDING = "🚧 UPLOAD to server still pending";
 const UPLOAD_IN_SYNC = "✅ IN-SYNC with server notes";
 //}}}
-let request_server_upload = function(upload_reason=undefined)
+let request_server_upload = function(payload)
 {
+    let { upload_reason } = payload;
 // ⚠ log {{{
 let caller = "request_server_upload";
 if(tag_this) log(MODULE+caller+"("+(upload_reason || UPLOAD_IN_SYNC)+")", LBB);
 //}}}
     // STATUS ● UPDATE PENDING .. f(  upload_reason ) {{{
+    let nArray = N_ARRAY.get_nArray();
     if( upload_reason )
     {
       //note_save_BUTTON.classList.remove("notes_uploaded");    // green ➔ red  border
@@ -701,11 +674,15 @@ if(tag_this) log(MODULE+caller+"("+(upload_reason || UPLOAD_IN_SYNC)+")", LBB);
         upload_notes_to_server();
     }
     //}}}
-    // UPDATE LOCAL STORAGE  ● EVEN FOR AUTO_SAVE_NOTE {{{
-    if( N_ARRAY.get_NOTES_count() )
-        localStorage.setItem   (get_notes_storage_key(), JSON.stringify( N_ARRAY.get_nArray() ));
+    // UPDATE LOCAL STORAGE {{{
+    if( nArray.length )
+        localStorage.setItem   (get_notes_storage_key(), JSON.stringify( nArray ));
     else
         localStorage.removeItem(get_notes_storage_key());
+
+    //}}}
+    // REPORT CURRENT STATE OF NOTES STORAGE CONTENT {{{
+    update_nArray_observers({ nArray });
 
     //}}}
 };
@@ -748,9 +725,8 @@ let caller = "upload_notes_to_server";
     //└────────────────────────────────────────────────────────────────────────┘
 // ⚠ log {{{
 if(tag_this) log(MODULE+caller+": "+(reason || "ON SCHEDULED TIMEOUT"), LBB);
-//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 if(log_this) log( " ▲ "+ upload_pending_reason       +"\n"
-                 +" ● notes x"+ N_ARRAY.get_NOTES_count() +"\n"
+                 +" ● notes x"+ N_ARRAY.get_notes_count() +"\n"
                  +" ● "+ change_time);
 
 //}}}
@@ -767,9 +743,8 @@ if(log_this) log( " ▲ "+ upload_pending_reason       +"\n"
     .then ((response) =>    response.json() )
     .then ((    data) => {
         if(tag_this) log("Notes upload status:", data);
-//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 
-        request_server_upload(          undefined);
+        request_server_upload( { reason: "" });
     })
     .catch((err) => { /* eslint-disable-line no-unused-vars */
         /*console.error("Notes upload failed:",  err);*/
@@ -790,22 +765,10 @@ let get_notes_storage_key = function()
 // ⚠ PUBLIC {{{
     return { name: "N_FETCH"
         , request_server_upload
-        //┌────────────────────────────────────────────────────────────────────┐
         ,   load_saved_notes
         ,   update_nArray_observers
-        //└────────────────────────────────────────────────────────────────────┘
-        //┌────────────────────────────────────────────────────────────────────┐
         ,    upload_notes_to_server
-        //│ ● N_ARRAY     note_2_onclick_import
-        //│ ● N_ARRAY     note_4_onclick_check
-        //│ ● N_ARRAY     note_6_onclick_delete
-        //│ ● N_ARRAY     request_server_upload
-        //└────────────────────────────────────────────────────────────────────┘
-        //┌────────────────────────────────────────────────────────────────────┐
         ,    get_notes_loaded_from: () => notes_loaded_from
-        //│ ● js_VIEW     update_summary
-        //└────────────────────────────────────────────────────────────────────┘
-
         ,    get upload_pending_reason()       { return   upload_pending_reason; }
         ,    set upload_pending_reason(reason) { upload_pending_reason = reason; }
     };

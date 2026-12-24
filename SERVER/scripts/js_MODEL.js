@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_MODEL.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261210:14h:48) │
+//│ js_MODEL.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261222:02h:59) │
 //└────────────────────────────────────────────────────────────────────────────┘
 // DOC {{{
 // SKELETON FOR SERVER/scripts/js_NOTES.js
@@ -31,10 +31,10 @@ let tag_this = false || log_this;
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "MODEL"
-                 , module_num  : 1
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "MODEL"
+                , module_num : 1
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -57,6 +57,8 @@ let LBB = lbB+lf1+"; background-color: #630; border: 3px inset #A50;";
 //}}}
 // ⚠ INTERN BUS EVENTS {{{
 const {       N_FETCH_DOWNLOAD
+      ,       N_ARRAY_DELETE_NOTE
+      ,       N_FETCH_REQUEST_UPLOAD
 } = BUS.EVENTS;
 
 //}}}
@@ -65,7 +67,7 @@ const {       N_FETCH_DOWNLOAD
     {
 // ⚠ log {{{
 let caller = "onload";
-if(tag_this) log(MODULE  + caller              , LBB);
+if(tag_this || BUS.tag_this) log(MODULE  + caller              , LBB);
 //}}}
       //N_FETCH.load_saved_notes();
         BUS.emit( N_FETCH_DOWNLOAD );
@@ -91,57 +93,25 @@ if(tag_this) log(MODULE  + caller+"(noteId "+noteId+")"                     , LB
         VIEW.note_4_onclick_check(e, noteId);
     };
     /*}}}*/
-    /*● edit    ● VIEW.note_5_onclick_edit {{{*/
-    let edit    = function( noteId )
-    {
-// ⚠ log {{{
-let caller = "edit";
-if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")"   , LBB);
-//}}}
-        let index  = parseInt( noteId );
-        let nArray = N_ARRAY.get_nArray();
-        VIEW.note_5_onclick_edit_text_index(nArray[index].text, index);
-    };
-    /*}}}*/
-    /*● remove  ● VIEW.note_6_onclick_delete {{{*/
-    let remove  = function( noteId )
+    /*● remove  ● VIEW.delete_nRow_at_index {{{*/
+    let remove  = function( payload )
     {
 // ⚠ log {{{
 let caller = "remove";
-if(tag_this) log(MODULE  + caller+"(noteId "+ noteId+")", LBB);
+if(tag_this) log(MODULE  + caller+"(payload "+ JSON.stringify(payload) +")", LBB);
 //}}}
-        VIEW.note_6_onclick_delete({}, noteId );
+        // MODEL responsibility ● VIEW has nothing to do with this action
+        BUS.emit(N_ARRAY_DELETE_NOTE, payload);
+        VIEW.delete_nRow_at_index( payload.index );
+        BUS.emit(N_FETCH_REQUEST_UPLOAD,{ reason: "Note #"+(payload.index+1)+" DELETED" });
     };
     /*}}}*/
-/*_ formatDate {{{*/
-let formatDate = function(timestamp)
-{
-  let date   = new Date(timestamp);
-
-  let year   = String(date.getFullYear ()    ).slice(-2);
-  let month  = String(date.getMonth    () + 1).padStart(2, "0");
-  let day    = String(date.getDate     ()    ).padStart(2, "0");
-  let hour   = String(date.getHours    ()    ).padStart(2, "0");
-  let minute = String(date.getMinutes  ()    ).padStart(2, "0");
-
-  return `${year}${month}${day}:${hour}.${minute}`;
-};
-/*}}}*/
 // ⚠ PUBLIC {{{
     return { name: "MODEL"
-        ,    edit
-        //┌────────────────────────────────────────────────────────────────────┐
         ,    save
-        //│  CNTRL.SM_STATE1_IDLE ← BUS.on(VIEW_SAVE_NOTE, js_CNTRL_on_EVENT2_SAVE_NOTE);
-        //└────────────────────────────────────────────────────────────────────┘
         ,    remove
-
-        //┌────────────────────────────────────────────────────────────────────┐
-        //│ MVC MIGRATION
-        //└────────────────────────────────────────────────────────────────────┘
-        , onload
-        , check
-        , formatDate
+        ,    onload
+        ,    check
     };
 //}}}
 })();

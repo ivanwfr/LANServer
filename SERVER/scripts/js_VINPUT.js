@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VINPUT.js     ● $APROJECTS/LANServer/SERVER       ● _TAG (261209:20h:06)
+//│ js_VINPUT.js     ● $APROJECTS/LANServer/SERVER       ● _TAG (261223:20h:09)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -13,12 +13,12 @@
 //└────────────────────────────────────────────────────────────────────────────┘
 
 /* exported VINPUT      */
-/* globals  N_ARRAY     */
 /* globals  VIEW        */
 /* globals  js_log      */
 /* globals  js_store    */
 /* globals  js_ticker   */
-import {    N_ARRAY     } from "./js_NOTES.js"
+/* globals  BUS         */ //  CNTRL HELPER
+import {    BUS         } from "./js_BUS.js"
 import {    VIEW        } from "./js_VIEW.js"
 import {    js_log      } from "./js_log.js"
 import {    js_store    } from "./js_store.js"
@@ -33,10 +33,10 @@ let tag_this = false || log_this;
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "VINPUT"
-                 , module_num  : 0
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "VINPUT"
+                , module_num : 0
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -56,45 +56,49 @@ let LBB = lbB+lf2+"; background-color: #000; border: 3px inset #800;";
 /* eslint-enable  no-unused-vars */
 //}}}
 //}}}
+// ⚠ INTERN BUS EVENTS {{{
+const {       VIEW_CHECK_INPUT_EMPTY_STATE
+      ,       VIEW_RESUME_EDITING_INDEX
+      ,       VIEW_START_EDITING
+      ,       VIEW_STOP_EDITING
+      ,       VINPUT_LOAD_AND_SYNC
+      ,       VINPUT_SYNC_N_ARRAY_INDEX
+      } = BUS.EVENTS;
+//}}}
 // UI {{{
 /*🟤 add_notes_GUI {{{*/
 /*{{{*/
 let input;
-let note_DETAILS;
 let notes_DIV;
-let notes_TABLE;
 
 /*}}}*/
 let add_notes_GUI = function(args)
 {
-//if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
     input        = args.note_input_TA;
-    note_DETAILS = args.note_DETAILS ;
     notes_DIV    = args.notes_DIV    ;
-    notes_TABLE  = args.notes_TABLE  ;
 
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ GUI MAY HAVE NOT BEEN READY WHEN CALLED ON BOOTSTRAP
-    //│ HANDLE DEFERRED EVENT
-    //└────────────────────────────────────────────────────────────────────────┘
-    input_load();
+    // RESUME PREV-SESSION UNSAVED NOTE
+    BUS.on(VINPUT_LOAD_AND_SYNC        , input_load_localStorage, ["nArray"]);
+    BUS.on(VINPUT_SYNC_N_ARRAY_INDEX   , input_resume_editing   , ["nArray"]);
 
-    VINPUT_TA.on( input , input_listener);
+    // LISTEN TO USER AND CODE INPUT
+    VINPUT_TA.on(   input , input_listener);
 
-    layout_peek( input );
+    // MONITOR TEXTAREA LAYOUT CHANGES
+    layout_observe( input );
 };
 /*}}}*/
 /*🔴 input_listener {{{*/
-let input_listener = function(e)
+let  input_listener = function(e)
 {
 // ⚠  {{{
 let caller = "input_listener";
 //(tag_this) console_clear("VINPUT."+caller);
 if(tag_this) log(MODULE+caller+"%c TYPE "+ e.type, LBB,lb0);
 //}}}
+    let input_value = input.value.trim();
 try {
     // 1. SOME CONTENT  => HIGHLIGHTT CURRENT STATE {{{
-    let input_value = input.value.trim();
     if( input_value ) {
         // 🟤 IGNORE TRIMMING   ● return ● ignore blank header and trailer changes {{{
         let oldValue = e.detail.oldValue.trim();
@@ -124,8 +128,10 @@ if(tag_this) log("🔴 ENTER EDIT-MODE ● input_value changed");
 if(log_this) log( "● FROM ["+oldValue+"]\n"
                 + "● TO   ["+newValue+"]");
 //}}}
-            js_ticker.changeInterval( VIEW.AUTO_SAVE_EDIT_INTERVAL_MS );
-            input.classList.add("edit");
+          //js_ticker.changeInterval( VIEW.TICKER_EDIT_INTERVAL_MS );
+          //input.classList.add("edit");
+          //VIEW.poll_start_editing();
+            BUS.emit(VIEW_START_EDITING, { reason: "TEXT CHANGED" , text: input_value });
         }
         //}}}
         // ⚫ AUTO-PREFIX       ● toggle input dimmed {{{
@@ -145,31 +151,24 @@ if(tag_this) log("⚫ AUTO-PREFIX ● should_be_dimmed: "+should_be_dimmed);
 // ⚠ {{{
 if(tag_this) log("INPUT CLEARED => RESET TO IDLE");
 //}}}
+      //VIEW.poll_stop_editing("INPUT CLEARED", input_value);
+        BUS.emit(VIEW_STOP_EDITING     , { reason: "INPUT CLEARED", text: input_value });
         reset_input("input_listener: ❌input empty");
     }
     //}}}
 }
 finally {
-    input_check_empty_state();
+    BUS.emit(VIEW_CHECK_INPUT_EMPTY_STATE, { input_value });
 }
-};
-/*}}}*/
-/*_ input_check_empty_state {{{*/
-let input_check_empty_state = function()
-{
-    let nothing_worth_to_copy
-        = !input.value
-        || VIEW.is_input_auto_insert_prefix();
-
-    note_DETAILS.classList.toggle("empty", nothing_worth_to_copy);
 };
 /*}}}*/
 /*  CLEAR   ● reset_input {{{*/
 let reset_input = function(_caller)
 {
+// ⚠ log {{{
 let caller = "reset_input";
-if(tag_this) log(MODULE+caller+"%c"+ (_caller ? (" ← "+_caller) : ""), LBB, lb0);
-//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+if(tag_this) log(MODULE+caller+"%c"+ (_caller ? (" ← "+_caller) : ""), LBB+lf8, lb0);
+//}}}
 
     // CLASS *edit* MAY BE USED AS A DEBOUNCE GUARD
     input.classList.remove("edit"              );
@@ -178,29 +177,45 @@ if(tag_this) log(MODULE+caller+"%c"+ (_caller ? (" ← "+_caller) : ""), LBB, lb
     // CLEAR TEXTAREA CONTENT
     input.dataset.content = input.value; // backup, not used yet...
 
-    // UPDATE notes_TABLE ROW STANDOUT
-    VIEW.set_editing_note_index(-1);
-
     // slowing down js_ticker watch
-    js_ticker.changeInterval( VIEW.AUTO_SAVE_IDLE_INTERVAL_MS );
+    js_ticker.changeInterval( VIEW.TICKER_IDLE_INTERVAL_MS );
 
     // value setter may trigger notifications
     VINPUT_TA.value       = "";
-    input_save( caller );
+
+    // Clear localStorage
+    input_clear_localStorage( caller );
 };
 /*}}}*/
 //}}}
 // STORAGE CONTENT ● save load {{{
-/*_ input_save ● content => NEXT-SESSION localStorage {{{*/
-let input_save = function(_caller)
+let input_storage_key;
+/*_ input_clear_localStorage {{{*/
+let input_clear_localStorage = function(_caller)
 {
-let caller = "input_save";
+// ⚠ log {{{
+let caller = "input_clear_localStorage";
 if(tag_this) log(MODULE+caller+"%c"+ (_caller ? (" ← "+_caller) : ""), LBB,lb0);
+//}}}
+
+    if(!input_storage_key) input_storage_key = get_input_storage_key();
+
+    localStorage.removeItem( input_storage_key );
+};
+/*}}}*/
+/*_ input_save_localStorage ● content => NEXT-SESSION localStorage {{{*/
+let input_save_localStorage = function(_caller)
+{
+// ⚠ log {{{
+let caller = "input_save_localStorage";
+if(tag_this) log(MODULE+caller+"%c"+ (_caller ? (" ← "+_caller) : ""), LBB,lb0);
+//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+//}}}
 
     if( VIEW.is_input_auto_insert_prefix() ) return;
 
     // STORE CURRENT INPUT CONTENT (WILL BE RESTORED BY NEXT RELOAD)
-    let input_storage_key = get_input_storage_key();
+    if(!input_storage_key) input_storage_key = get_input_storage_key();
 
     let text = input.value.trim();
     if( text ) {
@@ -214,68 +229,69 @@ if(tag_this) log(MODULE+caller+"%c"+ (_caller ? (" ← "+_caller) : ""), LBB,lb0
     }
 };
 /*}}}*/
-/*_ input_load ● content <= PREV-SESSION localStorage {{{*/
-let input_load = function()
+/*_ input_load_localStorage ● content <= PREV-SESSION localStorage {{{*/
+let input_load_localStorage = function(payload)
 {
 // ⚠ log {{{
-let caller = "input_load";
-if(tag_this) log(MODULE+caller+"%c last input content?", LBB,lb0);
-if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+let caller = "input_load_localStorage";
+if(tag_this) log(MODULE+caller+"%c SOME LAST INPUT CONTENT ?", LBB,lb0);
+//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 //}}}
     //┌────────────────────────────────────────────────────────────────────────┐
-    //│ GUI MAY NOT BE READY WHEN called on bootstrap ● (event deferred)
+    //│ Reload previous session input text
+    //│ called by N_FETCH.load_saved_notes_data
     //└────────────────────────────────────────────────────────────────────────┘
-    if(!notes_TABLE || !notes_TABLE.firstElementChild)
-        return;
 
     //┌────────────────────────────────────────────────────────────────────────┐
-    //│ NO SAVED INPUT CONTENT FROM PREVIOUS SESSION                           │
+    //│ NO SAVED INPUT CONTENT FROM PREVIOUS SESSION
     //└────────────────────────────────────────────────────────────────────────┘
-    let input_storage_key = get_input_storage_key();
+    if(!input_storage_key) input_storage_key = get_input_storage_key();
+    let text
+        = localStorage.getItem( input_storage_key ) || "";
 
-    let text = localStorage.getItem( input_storage_key )
-        ||      "";
-
-    // DEFAULT TO SCROLL LAST NOTE INTO VIEW
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ DEFAULT TO SCROLL LAST NOTE INTO VIEW
+    //└────────────────────────────────────────────────────────────────────────┘
     if(!text) {
         VIEW.note_scrollIntoView();
-
-        reset_input("input_load: !text");
+        reset_input(caller+": no previous session unsaved text");
         return;
     }
 
     //┌────────────────────────────────────────────────────────────────────────┐
-    //│ some text was saved into localStorage on previous session exit         │
-    //│ resuming edit                                                          │
+    //│ RELOAD UNCOMMITED INPUT CONTENT FROM PREVIOUS SESSION
     //└────────────────────────────────────────────────────────────────────────┘
+    VINPUT_TA.value = text;
 
     //┌────────────────────────────────────────────────────────────────────────┐
-    //│ RESUME STATE2_EDITING SOME EXISTING NOTE                                      │
+    //│ RESUME EDITING AN EXISTING NOTE
     //└────────────────────────────────────────────────────────────────────────┘
-    let           nArray = N_ARRAY.get_nArray();
-    for(let index=nArray.length-1; index >= 0; --index)
+    if( payload.nArray )
+        input_resume_editing( payload );
+};
+/*}}}*/
+/*_ input_resume_editing {{{*/
+let input_resume_editing = function(payload)
+{
+// ⚠ log {{{
+let caller = "input_resume_editing";
+if(tag_this) log(MODULE+caller+"%c EDITING AN EXISTING NOTE ?", LBB,lb0);
+//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+//}}}
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ RESUME EDITING AN EXISTING NOTE
+    //└────────────────────────────────────────────────────────────────────────┘
+    let { nArray } = payload;
+    let text = VINPUT_TA.value;
+    let index;
+    for(index=nArray.length-1; index >= 0; --index)
     {
         let        note = nArray[index];
-        if(text == note.text)
-        {
-            let note_row = notes_TABLE.firstElementChild.children[index];
-          //VIEW.note_5_onclick_edit({ target: note_row }, index);
-// TRYING INPUT.FOCUS() TO RESUME NOTE EDIT {{{
-//          input.addEventListener("mouseenter", (event) => event.target.focus());
-//          input.addEventListener("mouseenter", ()      =>        input.focus());
-//}}}
-            VIEW.note_5_onclick_edit_text_index(note_row.dataset.content, index);
-            return;
+        if(text == note.text) {
+            BUS.emit(VIEW_RESUME_EDITING_INDEX, { index });
+            break;
         }
     }
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ RELOAD UNCOMMITED INPUT CONTENT FROM PREVIOUS SESSION                  │
-    //└────────────────────────────────────────────────────────────────────────┘
- // input.value = text;
- VINPUT.value = text;
-
-    // SCROLL LAST NOTE INTO VIEW
-    VIEW.note_scrollIntoView();
 
 if(log_this) log( text );
 };
@@ -284,17 +300,17 @@ let get_input_storage_key = function() { return "input__"+ js_store.get_page_sto
 let get_id_wh_storage_key = function() { return "id_wh__"+ js_store.get_page_storage_key(); };
 //}}}
 // STORAGE LAYOUT ● save load {{{
-/*_ layout_peek {{{*/
+/*_ layout_observe {{{*/
 /* COOLDOWN timeout observer {{{*/
 const ID_WH_SAVE_COOLDOWN = 2000;
 
 let   id_wh_save_timeout;
 let   resizeObserver;
 /*}}}*/
-let layout_peek = function(element)
+let layout_observe = function(element)
 {
 // ⚠ log {{{
-let caller = "layout_peek";
+let caller = "layout_observe";
 if(tag_this) log(MODULE+caller+"%c"+ (element.id || element.tagName), LBB,lb0);
 //}}}
     // create resizeObserver
@@ -352,7 +368,6 @@ let layout_load = function()
 {
 let caller = "layout_load";
 if(tag_this) log(MODULE+caller, LBB);
-if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 
     let id_wh_storage_key = get_id_wh_storage_key();
 
@@ -362,60 +377,40 @@ if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 
     for(let id_wh of id_wh_array)
     {
-        let target = document.querySelector("#"+id_wh.id        );
+        let target = document.querySelector("#"+id_wh.id);
         if( target ) {
             target.style.width  = id_wh.width +"px";
             target.style.height = id_wh.height+"px";
         }
 if(log_this) log(`🟤 Element ${id_wh.id} resized to: ${id_wh.width} x ${id_wh.height}`);
     }
-
-    //note_DETAILS.open = true; // let load_details_open_state do this
 };
 /*}}}*/
 //}}}
 //⚠ PUBLIC {{{
-return { add_notes_GUI
+return { name: "VINPUT"
+    ,    add_notes_GUI
 
     //┌────────────────────────────────────────────────────────────────────────────┐
     ,    reset_input
     //│ ● called by
-    //│   VIEW.note_5_onclick_edit
-    //│    VIEW.onclick_SAVE
-    //│    VIEW.note_2_onclick_import
-    //│    VIEW.note_6_onclick_delete
+    //│
     //└────────────────────────────────────────────────────────────────────────────┘
 
     //┌────────────────────────────────────────────────────────────────────────────┐
-    , input_save
+    ,   input_save_localStorage
+  //,   input_clear_localStorage
     //│ ● called by
-    //│   js_NOTES.onload ➔ visibilitychange listener
-    //│   VIEW.note_5_onclick_edit
+    //│
     //└────────────────────────────────────────────────────────────────────────────┘
 
     //┌────────────────────────────────────────────────────────────────────────────┐
-    , input_load
+    ,   layout_load
     //│ ● called by
-    //│      N_FETCH.load_saved_notes
-    //│      N_ARRAY.load_server_notes
+    //│
     //└────────────────────────────────────────────────────────────────────────────┘
-
-    //┌────────────────────────────────────────────────────────────────────────────┐
-    , layout_load
-    //│ ● called by
-    //│      js_NOTES.onload
-    //└────────────────────────────────────────────────────────────────────────────┘
-    , get value()       { return input.value     ; }
-    , set value(val)    { VINPUT_TA.value = val; }
-
-    //┌────────────────────────────────────────────────────────────────────────────┐
-    //│ PRIVATE:
-    //├────────────────────────────────────────────────────────────────────────────┤
-    //│ ● layout_peek
-    //│ ● layout_eval
-    //│ ● layout_save
-    //│ ● layout_load
-    //└────────────────────────────────────────────────────────────────────────────┘
+    ,   get value()    { return    input.value; }
+    ,   set value(val) { VINPUT_TA.value = val; }
 
 };
 //}}}
@@ -497,18 +492,18 @@ let VINPUT_TA = (function() {
     };
     //}}}
     //⚠ PUBLIC SINGLETON {{{
-    return {
+    return { name: "VINPUT_TA"
         //┌──────┬─────────────────────────────────────────────────────────────┐
         //│ SET: │            VINPUT_TA.value = "TEXT";
         //├──────┼─────────────────────────────────────────────────────────────┤
         //│ GET: │ let text = VINPUT_TA.value;
         //└──────┴─────────────────────────────────────────────────────────────┘
-        get value()      { return textarea.value; },
-        set value(val)   { setValue( val ); },
+        , get value()      { return textarea.value; }
+        , set value(val)   { setValue( val ); }
         //┌────────────────────────────────────────────────────────────────────┐
         //│ SUBSCRIBE: ● returns the un-subscribe function
         //└────────────────────────────────────────────────────────────────────┘
-        on: (ta, fn) => { textarea = ta;
+        , on: (ta, fn) => { textarea = ta;
             textarea              .addEventListener   ("input", text_inputListener); // centralize
             textarea              .addEventListener   ("text_input:event"     , fn); // redispatch
             return () =>  textarea.removeEventListener("text_input:event"     , fn); // redispatch

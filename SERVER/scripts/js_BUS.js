@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_BUS.js                                            ● _TAG (261210:23h:38)
+//│ js_BUS.js                                            ● _TAG (261224:00h:01)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -10,17 +10,18 @@ import { js_log     } from "./js_log.js"
 //}}}
 let BUS = (function () {
 // ⚠ INTERN log {{{
-const MODULE_IN  = "⚫%cBUS 🟢\t\t ";
-const MODULE_OUT = "⚫%cBUS 🟠\t\t";
+const MODULE_IN  = "⚫%cBUS✅✅✅\t ";
+const MODULE_OUT = "⚫%cBUS🟠🟠🟠\t";
 let log_this = false;
 let tag_this = false || log_this;
 let tag_OOB  = false || tag_this;
+let verbose  = false;//true; //FIXME
 //{{{
 /* eslint-disable no-unused-vars */
- js_log.register({ module_name : "BUS"
-                 , module_num  : 3
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state });
+js_log.register({ module_name: "BUS"
+                , module_num : 3
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -50,19 +51,27 @@ let suspend_level = 0;
 /*_ log_listeners   ● List `e_type` Subscribers {{{*/
 let log_listeners = function()
 {
+    let num=0;
     Object.keys( listeners ).forEach((e_type) => {
-        let count = listeners[e_type       ].size;
-        let   lfx =       lfX[ count ? 5:8 ];
-        log("%c "+ e_type +" %c "+ listeners[e_type].size +" listener"+((count>1) ?"s":"" ), LBB+lfx,LBB+lfx);
-
+        //  count = listeners[e_type       ].size;
         listeners[e_type].forEach((handler) => {
-            log("\t%c"+ (handler.name || handler.handler_name || "anonymous"), lf5);
+            let payload     = SIGNATURE_BUS_on[e_type]?.payload || "payload undefined";
+            let module_name = SIGNATURE_BUS_on[e_type]?.module_name || "MODULE";
+            log(++num+"\t"
+                 +"%c"  +       e_type.padStart(32)
+                 +"%c " +  module_name.padEnd(10)
+                 +"%c"  + (handler.name || handler.handler_name || "anonymous").padStart(32)
+                 +"%c " +  payload
+                 , LBB+lf3
+                 , lb0+lfX[ js_log.get_module_num(module_name) ]
+                 , lb0+lf3
+                 , lb0+lf9+"border:1px solid #FFF; border-radius:1em;");
         });
     });
 
     log("..."+ (queue.length || "No") +" pending notifications");
     queue.forEach((q) => {
-        log("...%c "+q.e_type+" %c "+(q.details ? js_log.stringify(q.details) : ""), LBB,lf6);
+        log("...%c "+q.e_type+" %c "+(q.payload ? js_log.stringify(q.payload) : ""), LBB,lf6);
     });
 
 };
@@ -71,15 +80,38 @@ let log_listeners = function()
 //}}}
 // 🟤 SUBSCRIBE     ● on        ● once {{{
 /*● on      ● Subscribe {{{*/
-let on = function(e_type, handler, handler_name=undefined) // optionnal clue
+//t on = function(e_type, handler, handler_name=undefined) // optionnal clue
+let on = function(e_type, handler, arg3, arg4)
 {
-// ...look for a meaningful handler name {{{
-if(!handler_name) handler_name         = handler.name || js_log.get_caller();
+// ● [handler_name] ● [payload_keys] {{{
+
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ Use [arg3] as a fallback for `handler_name`
+//│ to replace some anonymous **href:line:col** such as: **js_CNTRL.js:341:15**
+//└────────────────────────────────────────────────────────────────────────────┘
+let module_name  = arg4 || js_log.get_caller_module_name();
+let handler_name = (typeof arg3 == "string" ) ?   arg3   : undefined;
+let payload_keys = Array.isArray(    arg3   ) ?   arg3   : undefined;
+
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ Collect `BUS_EVENT` `handler function` signature `object arg` `keys`
+//└────────────────────────────────────────────────────────────────────────────┘
+if( payload_keys ) SIGNATURE_BUS_on[ e_type ] = { module_name, handler: handler.name , payload: payload_keys };
+
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ Look for a meaningful handler name:
+//│   ● The function.name property
+//│ ...or fallback to:
+//│   ● The subscribing caller nname
+//└────────────────────────────────────────────────────────────────────────────┘
+if(!handler_name)         handler_name = handler.name || js_log.get_caller();
 if(!handler.name) handler.handler_name = handler_name;
+
 //}}}
 // ⚠ {{{
-let caller = " on "+e_type.padEnd(24)+", "+ handler_name;
-if(tag_this) log(MODULE_IN+caller, LBB);
+let caller = " on";
+if(tag_this) log(MODULE_IN+caller+"%c"+e_type.padEnd(32)+"%c"+ handler_name.padEnd(32)+"%c"+JSON.stringify(payload_keys||[])
+                 , LBB            ,lb0+lf5              ,lb0+lf3                          ,lb0+lf4);
 if(log_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 //log(js_log.get_caller());
 //}}}
@@ -112,7 +144,7 @@ let caller = "off_e_type("+e_type+", handler: "+ handler_name +")";
 if(log_this) log(MODULE_IN+caller, LBB+lf8);
 //}}}
     if( listeners[e_type] ) {
-        listeners[e_type]?.delete( handler );
+        listeners[e_type]?.delete( handler );   // Object.delete()
         if(       !listeners[e_type].size )
             delete listeners[e_type];
     }
@@ -155,23 +187,25 @@ if(tag_this) log("%c ➔ "+Object.keys(listeners).length+" listeners", LBB);
 //}}}
 // 🔴 EMIT          ● emit      ● emit_OOB {{{
 /*● emit_OOB {{{*/
-let emit_OOB = function(e_type, details, _caller)
+let emit_OOB = function(e_type, payload, _caller)
 {
 // ⚠ log {{{
 let caller = "emit_OOB";
-if( bypass_caller ) {
+if( eOOB_caller ) {
     log(MODULE_OUT+"✘ BYPASS GUARD ALREADY IN EFFECT ", LBB+lf2);
-    log(   "\t%c⚠ for ["+bypass_caller+"]", LBB    );
+    log("\t%c"    +"⚠ FOR ["+eOOB_caller+"]"        , LBB    );
+    js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 }
 //}}}
-    let _caller_details = " "+Object.values(details||"")[0];
+    let _caller_details = " "+Object.values(payload||"")[0];
 
-    if( guarded_event ) {
-        bypass_caller = _caller+" "+ e_type + _caller_details;
+    if( guarded_event )
+    {
+        eOOB_caller += (eOOB_caller ? "\n":"")+ _caller+" "+ e_type + _caller_details;
 // ⚠ log {{{
 if(tag_OOB) log( MODULE_OUT
                 +"BYPASSING: "+ guarded_event
-             // +      "%c FOR: "+ bypass_caller.replace(/ /," 🚧 ")
+             // +      "%c FOR: "+ eOOB_caller.replace(/ /," 🚧 ")
              //, lbB+lb0+lf4
                , lbB+lb0+lf4
              //, lbB+lb0+lf4
@@ -181,23 +215,23 @@ if(tag_OOB) log( MODULE_OUT
 // ⚠ log {{{
 if(tag_OOB && !guarded_event) log("%c"+caller+"%c No guarded event to bypass for "+ _caller+" "+ e_type + _caller_details, LBB+lf6,LBB+lf6);
 //}}}
-    emit(e_type, details, _caller);
+    emit(e_type, payload, _caller);
 };
 /*}}}*/
 /*● emit {{{*/
-let emit     = function(e_type, details={}, _caller="") {
+let emit     = function(e_type, payload={}, _caller="") {
 // ⚠ {{{
-let caller =        (bypass_caller ?  "eOOB " : "emit ")+e_type.padEnd(20);
-let l_x    =         bypass_caller ? lb0+lf4  : lb0+lf3 ;
-let sym    =         bypass_caller ?   b_X[4] :   b_X[3];
-//t sym    =         bypass_caller ?    "✨" : "🚀"   ; // ☑ 🚀 ✨ 💣 🔫 ⚡ 🚥 🚦📌
+let caller =        (eOOB_caller ?  "eOOB " : "emit ")+e_type.padEnd(20);
+let l_x    =         eOOB_caller ? lb0+lf4  : lb0+lf3 ;
+let sym    =         eOOB_caller ?   b_X[4] :   b_X[3];
+//t sym    =         eOOB_caller ?    "✨" : "🚀"   ; // ☑ 🚀 ✨ 💣 🔫 ⚡ 🚥 🚦📌
   if(tag_this)
     log(MODULE_OUT+caller
                  + "%c "+sym+" "+(_caller || js_log.get_caller()).padEnd(22)
-               //+ "%c "        + js_log.ellipsis(Object.values(details||"").toString(), 16).padEnd(16)
-                 + "%c "        + js_log.ellipsis( JSON.stringify(details||"")         , 48).padEnd(48)
-                 , lbB+l_x
-                 , lbB+l_x
+               //+ "%c "        + js_log.ellipsis(  Object.values(payload||"").toString(), 16).padEnd(16)
+                 + "%c "        + js_log.ellipsis( JSON.stringify(payload||"")           , 48).padEnd(48)
+                 , lb0+l_x
+                 , lb0+l_x
                  , lb0+l_x
                  );
 //js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
@@ -221,11 +255,11 @@ try {
 
     //}}}
     // OOB NOTIFICATION BYPASSING *guarded_event* {{{
-    if( bypass_caller )
+    if( eOOB_caller )
     {
 if(tag_this) log("\t\t%c⚠ OOB NOTIFICATION: ["+e_type+"] ● "+ queue.length +" pending notifications", lf8);
 if(tag_this) log("\t\t%c⚠ While guarded_event=["+ guarded_event +"]"                                , lf8);
-        notify_ev(e_type, details, ts);
+        notify_ev(e_type, payload, ts);
         return;
     }
 
@@ -233,7 +267,7 @@ if(tag_this) log("\t\t%c⚠ While guarded_event=["+ guarded_event +"]"          
     // WHILE SUSPENDED, EVENTS ARE QUEUED... {{{
     if( suspend_level )
     {
-        queue.push({ e_type , details , ts });
+        queue.push({ e_type , payload , ts });
 if(tag_this) log("\t%c⚠ While suspend_level.......=["+ suspend_level        +"] ● ["+e_type+"] event gets queued: "+ queue.length +" pending notifications", lb0+lf3);
         return;
     }
@@ -242,34 +276,34 @@ if(tag_this) log("\t%c⚠ While suspend_level.......=["+ suspend_level        +"
     // WHILE GUARDED  , EVENTS ARE QUEUED... {{{
     if( guarded_event )
     {
-        queue.push({ e_type , details , ts });
+        queue.push({ e_type , payload , ts });
 if(tag_this) log("\t%c⚠ While guarded_event=["+ guarded_event +"] ● ["+e_type+"] event gets queued: "+ queue.length +" pending notifications", lb0+lf3);
         return;
     }
 
     //}}}
     // AND FLUSHED ON RESUME {{{
-    notify_ev(e_type, details, ts);
+    notify_ev(e_type, payload, ts);
 
     //}}}
 }
 finally { emit_depth--; }
 };
 /*}}}*/
-// bypass_caller emit_depth {{{
+// eOOB_caller emit_depth {{{
 const EMIT_DEPTH_MAX = 50;
 let   emit_depth     =  0;
-let   bypass_caller;
+let   eOOB_caller;
 //}}}
 //}}}
-// 🟡 NOTIFY        ● notify_ev ● drain_q {{{
+// 🟠 NOTIFY        ● notify_ev ● drain_q {{{
 /*_ notify_ev    ● Notify `e_type` to subscribers {{{*/
 // ⚠ ● session_time ● notifications ● guarded_event {{{
 let         session_time = performance.now(); // SESSION START-TIME
 let notifications        = 0;
 let guarded_event = false;
 //}}}
-let notify_ev = function(e_type, details, ts)
+let notify_ev = function(e_type, payload, ts)
 {
 // ⚠ {{{
 let caller = "notify_ev("+e_type+")";
@@ -278,8 +312,8 @@ if(log_this) log(MODULE_OUT+caller, LBB+lf4);
 //}}}
     let set = listeners[e_type];
     if(!set) {
-        log("%c❌ NO LISTENERS TO NOTIFY %c"+e_type+"%c { "+ Object.keys(details) +" }", LBB, LBB+lf4, LBB+lf5);
-if( log_this ) log( details );
+        log("%c❌ NO LISTENERS TO NOTIFY %c"+e_type+"%c { "+ ((typeof payload == "string") ? payload : Object.keys(payload)) +" }", LBB, LBB+lf4, LBB+lf5);
+if( log_this ) log( payload );
 js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
         return;
     }
@@ -300,10 +334,16 @@ if(log_this) log("⚠\t%c ✅ SENDING #"+ notifications.toFixed().padEnd  (3)
                  ,  lb0+lf9
                  ,  lb2+lf4
                 );
-                fn( details );
+
+//if(log_this || verbose)
+if(SIGNATURE_BUS_on[e_type])
+                BUS.assert_handler_payload_keys(fn.name, payload, SIGNATURE_BUS_on[e_type].payload);
+
+                fn( payload );
             }
             catch (err) {
-                console.error(`[BUS.notify_ev] handler failed for "${e_type}"`, err);
+if(SIGNATURE_BUS_on[e_type]) BUS.assert_handler_payload_keys(fn.name, payload, SIGNATURE_BUS_on[e_type].payload);
+                console.error(`[${MODULE_OUT+caller}] handler failed for "${e_type}"`, err);
             }
         }
     }
@@ -321,7 +361,6 @@ let drain_q = function()
 // ⚠ {{{
 let caller = "drain_q";
 if(log_this) log(MODULE_OUT+caller, LBB+lf3);
-//(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 //}}}
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ As `queue` may change during loop handling:
@@ -332,22 +371,22 @@ if(log_this) log(MODULE_OUT+caller, LBB+lf3);
     {
         let backlog = [ ...queue ]; // copy current queue backlog
         queue       = [];
-        for(let {               e_type , details , ts } of backlog) {
-if(tag_this) log(MODULE_OUT+caller+"("+e_type+")", LBB+lf3);
-            try { notify_ev( e_type , details , ts ); }
+        for(let {            e_type , payload , ts } of backlog) {
+if(log_this) log(MODULE_OUT+caller+"("+e_type+")", LBB+lf3);
+            try { notify_ev( e_type , payload , ts ); }
             catch( err ) {
-                console.error(`[BUS.resume] handler failed for "${e_type}"`, err);
+                console.error(`[${MODULE_OUT+caller}] handler failed for "${e_type}"`, err);
             }
         }
     }
-    if( bypass_caller ) {
-if(tag_OOB) log("%c CLEARED: \t%c"+bypass_caller.replace(/ /," 🚧 "), LBB+lb6,LBB+lf6);
-        bypass_caller = "";
+    if( eOOB_caller ) {
+if(tag_OOB) log("%c CLEARED: \t%c"+eOOB_caller.replace(/ /," 🚧 "), LBB+lb6,LBB+lf6);
+        eOOB_caller = "";
     }
 };
 /*}}}*/
 //}}}
-// 🟠 SUSPEND       ● suspend   ● resume {{{
+// 🟡 SUSPEND       ● suspend   ● resume {{{
 /*● suspend ● Events Buffering {{{*/
 let suspend = function()
 {
@@ -379,64 +418,205 @@ if(tag_this) log("%c QUEUED events notification resumed: "+ queue.length +" pend
 };
 /*}}}*/
 //}}}
-// 🔵 PUBLIC        ● EVENT     ● STATE     ● API {{{
-//● EVENTS {{{
-const EVENT5_CANCEL                 = "EVENT5_CANCEL";
+//🟢 EVENTS {{{
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ // SHOULD USE ACTION INSTEAD OF EVENT...?
+//│ // OR BOTH ➔ TO BE DECIDED AND DOCUMENTED
+//└────────────────────────────────────────────────────────────────────────────┘
+//............................................▼.........................
+const EVENT_CANCEL                  =   "EVENT_CANCEL"                 ;
 
-const CNTRL_STATE_CHANGED           =   "CNTRL.STATE_CHANGED";
+const CNTRL_DELETE_NOTE             =   "CNTRL_DELETE_NOTE"            ;
+const CNTRL_LAYOUT_NOTES            =   "CNTRL_LAYOUT_NOTES"           ;
+const CNTRL_SAVE_NOTE               =   "CNTRL_SAVE_NOTE"              ;
+const CNTRL_SELECT_NOTE             =   "CNTRL_SELECT_NOTE"            ;
+const CNTRL_STATE_CHANGED           =   "CNTRL_STATE_CHANGED"          ;
+const CNTRL_UPDATE_TRASH            =   "CNTRL_UPDATE_TRASH"           ;
 
-const N_ARRAY_ADD                   = "N_ARRAY.ADD";
-const N_ARRAY_DELETE_LAST_AUTO_SAVE = "N_ARRAY.DELETE_LAST_AUTO_SAVE";
-const N_ARRAY_UPDATE                = "N_ARRAY.UPDATE";
-const N_ARRAY_UPDATED               = "N_ARRAY_UPDATED";
+const N_ARRAY_ADD                   = "N_ARRAY_ADD"                    ;
+const N_ARRAY_DELETE_NOTE           = "N_ARRAY_DELETE_NOTE"            ;
+const N_ARRAY_EMPTY_TRASH           = "N_ARRAY_EMPTY_TRASH"            ;
+const N_ARRAY_IMPORT_BUFFER         = "N_ARRAY_IMPORT_BUFFER"          ;
+const N_ARRAY_UPDATE                = "N_ARRAY_UPDATE"                 ;
+const N_ARRAY_UPDATED               = "N_ARRAY_UPDATED"                ;
 
-const N_FETCH_NOTES_LOADED          = "N_FETCH.NOTES_LOADED";
-const N_FETCH_DOWNLOAD              = "N_FETCH.DOWNLOAD";
-const N_FETCH_REQUEST_UPLOAD        = "N_FETCH.UPLOAD";
-const N_FETCH_STATUS                = "N_FETCH.STATUS";
+const N_FETCH_DOWNLOAD              = "N_FETCH_DOWNLOAD"               ;
+const N_FETCH_NOTES_LOADED          = "N_FETCH_NOTES_LOADED"           ;
+const N_FETCH_REQUEST_UPLOAD        = "N_FETCH_REQUEST_UPLOAD"         ;
+const N_FETCH_STATUS                = "N_FETCH_STATUS"                 ;
 
-const VIEW_DELETE_NOTE              =    "VIEW.DELETE_NOTE";     // emit by UI   NOTE TABLE ❌ BUTTON
-const VIEW_LAYOUT_NOTES             =    "VIEW.LAYOUT_NOTES";
-const VIEW_SAVE_NOTE                =    "VIEW.SAVE_NOTE";       // emit by UI   SAVE BUTTON
-const VIEW_SELECT_NOTE              =    "VIEW.SELECT_NOTE";     // emit by UI   NOTE TABLE
+const VIEW_CHECK_INPUT_EMPTY_STATE  =    "VIEW_CHECK_INPUT_EMPTY_STATE";
+const VIEW_RESUME_EDITING_INDEX     =    "VIEW_RESUME_EDITING_INDEX"   ;
+const VIEW_START_EDITING            =    "VIEW_START_EDITING"          ;
+const VIEW_STOP_EDITING             =    "VIEW_STOP_EDITING"           ;
 
-const EVENTS                = {        EVENT5_CANCEL
-                            ,          CNTRL_STATE_CHANGED
+const VINPUT_LOAD_AND_SYNC          =  "VINPUT_LOAD_AND_SYNC"          ;
+const VINPUT_SYNC_N_ARRAY_INDEX     =  "VINPUT_SYNC_N_ARRAY_INDEX"     ;
 
-                            ,          N_ARRAY_ADD
-                            ,          N_ARRAY_DELETE_LAST_AUTO_SAVE
-                            ,          N_ARRAY_UPDATE
-                            ,          N_ARRAY_UPDATED
+const EVENTS =                      {    EVENT_CANCEL
 
-                            ,          N_FETCH_DOWNLOAD
-                            ,          N_FETCH_NOTES_LOADED
-                            ,          N_FETCH_REQUEST_UPLOAD
-                            ,          N_FETCH_STATUS
+                                    ,    CNTRL_DELETE_NOTE
+                                    ,    CNTRL_LAYOUT_NOTES
+                                    ,    CNTRL_SAVE_NOTE
+                                    ,    CNTRL_SELECT_NOTE
+                                    ,    CNTRL_STATE_CHANGED
+                                    ,    CNTRL_UPDATE_TRASH
 
-                            ,          VIEW_DELETE_NOTE
-                            ,          VIEW_LAYOUT_NOTES
-                            ,          VIEW_SAVE_NOTE
-                            ,          VIEW_SELECT_NOTE
-                            };
+                                    ,  N_ARRAY_ADD
+                                    ,  N_ARRAY_DELETE_NOTE
+                                    ,  N_ARRAY_EMPTY_TRASH
+                                    ,  N_ARRAY_IMPORT_BUFFER
+                                    ,  N_ARRAY_UPDATE
+                                    ,  N_ARRAY_UPDATED
+
+                                    ,  N_FETCH_DOWNLOAD
+                                    ,  N_FETCH_NOTES_LOADED
+                                    ,  N_FETCH_REQUEST_UPLOAD
+                                    ,  N_FETCH_STATUS
+
+                                    ,     VIEW_CHECK_INPUT_EMPTY_STATE
+                                    ,     VIEW_RESUME_EDITING_INDEX
+                                    ,     VIEW_START_EDITING
+                                    ,     VIEW_STOP_EDITING
+
+                                    ,   VINPUT_LOAD_AND_SYNC
+                                    ,   VINPUT_SYNC_N_ARRAY_INDEX
+                                    };
 //}}}
-//● STATES {{{
-const STATE1_IDLE     =  "STATE1_IDLE"     ;
-const STATE2_EDITING  =  "STATE2_EDITING"  ;
-const STATE3_SAVING   =  "STATE3_SAVING"   ;
-const STATE4_DELETING =  "STATE4_DELETING" ;
+//🔵 STATES {{{
+const STATE1_IDLE                   = "STATE1_IDLE"     ;
+const STATE2_EDITING                = "STATE2_EDITING"  ;
+const STATE3_SAVING                 = "STATE3_SAVING"   ;
+const STATE4_DELETING               = "STATE4_DELETING" ;
 
-const STATES          = { STATE1_IDLE
-                        , STATE2_EDITING
-                        , STATE3_SAVING
-                        , STATE4_DELETING
-                        };
+const STATES =                      {  STATE1_IDLE
+                                    ,  STATE2_EDITING
+                                    ,  STATE3_SAVING
+                                    ,  STATE4_DELETING
+                                    };
 //}}}
-/*● API {{{*/
+//🟣 STRINGS {{{
+const TRASHED_NOTE_HEADER           = "TRASHED NOTE"    ;
+
+const STRINGS  =                    {  TRASHED_NOTE_HEADER
+                                    };
+//}}}
+//  🚧 BUS TEST ISSUE ● handler   ● payload {{{
+/* eslint-disable quotes */
+/* eslint-disable no-useless-computed-key */
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ TODO INLINE MODULES-HANDLER SIGNATURE INTO SOME TEST-SUITE JSON
+//└────────────────────────────────────────────────────────────────────────────┘
+//  SIGNATURE_BUS_on {{{
+//t SIGNATURE_BUS_on = [ ];
+let SIGNATURE_BUS_on = { };
+//}}}
+/*● assert_handler_payload_keys {{{*/
+let assert_handler_payload_keys = function(handler="unknown handler", payload=undefined, keys=[])
+{
+// ⚠ {{{
+let caller = "assert_handler_payload_keys";
+if(log_this) log(MODULE_IN+caller+"( "+handler+" )", LBB);
+//}}}
+    let failed
+        = (typeof payload != "object")
+        ? 'typeof payload != "object"'
+        : "";
+
+    let checked = "";
+    if( Array.isArray( payload ) )
+    {
+        failed  = 'typeof payload == "Array"';
+        checked = " payload=["+payload.length+"]";
+    }
+    else {
+        for(let k=0; !failed && k < keys.length; ++k)
+        {
+            let key
+                = keys[k] ;
+            failed
+                = (typeof payload[  key  ] == "undefined")
+                ? 'typeof payload['+key+'] == "undefined"'
+                :  "";
+            checked += "\t"+key;
+        }
+    }
+    if( failed ) {
+        log_bus_on_payload_issue(handler, payload, failed);
+        return false;
+    }
+    else {
+if(log_this || verbose)
+        log(MODULE_IN+caller+"%c "+(handler || "anonymous").padStart(32)+"%c"+checked
+                 , lf5       ,lf9          ,lf3                                      );
+        return true;
+    }
+};
+/*}}}*/
+/*_ log_bus_on_handler_issue {{{*/
+let log_bus_on_handler_issue = function(bus_event, handler)
+{
+    log("%c❌ BUS EVENT HANDLER ISSUE %c"+bus_event, LBB,lb0+lf4);
+    let keys = Object.keys( SIGNATURE_BUS_on );
+    for(let i=0;  i < keys.length; ++i)
+    {
+      //let bhp = SIGNATURE_BUS_on[i];
+        let key =   keys[i];
+        let bhp = { key , ...SIGNATURE_BUS_on[key] };
+        if( bhp.bus_event == bus_event)
+        {
+            log_bus_handler_payload( bhp );
+            log("%c handler : %c"+ JSON.stringify( handler ) , lb2    , lb0+lf8);
+            return;
+        }
+    }
+    log("*** bus_event=["+bus_event+"] NOT FOUND ***");
+};
+/*}}}*/
+/*_ log_bus_on_payload_issue {{{*/
+let log_bus_on_payload_issue = function(handler, payload, failed)
+{
+    log("%c❌ BUS HANDLER PAYLOAD ISSUE %c"+handler+"%c"+failed
+        ,LBB                           ,lbB+lb0+lf9     ,lbB+lb2);
+    let keys = Object.keys( SIGNATURE_BUS_on );
+    for(let i=0;  i < keys.length; ++i)
+    {
+        let key =   keys[i];
+        let bhp = { key , ...SIGNATURE_BUS_on[key] };
+        if( bhp.handler == handler)
+        {
+            log_bus_handler_payload( bhp );
+            let pargs = Object.keys(payload).length;
+            log("%c ("+pargs+") args: %c"+ js_log.ellipsis(JSON.stringify( payload ), 128), lb2, lb0+lf3);
+js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+            break;
+        }
+    }
+
+//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+};
+/*}}}*/
+/*_ log_bus_handler_payload {{{*/
+let log_bus_handler_payload = function(bhp)
+{
+  //log(        "%c event   : %c"+ bhp.bus_event.padEnd(32), lb0+lf2, lb0+lf4);
+  //log(        "%c handler : %c"+ bhp.handler  .padEnd(32), lb0+lf2, lb0+lf5);
+  //log(        "%c payload : %c"+ bhp.payload             , lb0+lf2, lb0+lf3);
+    log(        "%c event   : %c"+ bhp.key      .padEnd(32), lb0+lf2, lb0+lf4);
+    log(        "%c handler : %c"+ bhp.handler  .padEnd(32), lb0+lf2, lb0+lf5);
+    log(        "%c payload : %c"+ bhp.payload             , lb0+lf2, lb0+lf3);
+};
+/*}}}*/
+/* eslint-enable  no-useless-computed-key */
+/* eslint-enable  quotes */
+//}}}
+/*⚫ API {{{*/
 return { name: "BUS"
-    ,    STATES
-    , ...STATES
-    ,    EVENTS
-    , ...EVENTS
+
+    ,    EVENTS  , ...EVENTS
+    ,    STATES  , ...STATES
+    ,    STRINGS , ...STRINGS
+
     ,    on
     ,    once
     ,    emit
@@ -449,13 +629,21 @@ return { name: "BUS"
 
     ,    get_session_time : () => session_time
 
+    // TEST
+    ,    get SIGNATURE_BUS_on() { return SIGNATURE_BUS_on; }
+    ,    assert_handler_payload_keys
+    ,    log_bus_on_handler_issue
+    ,    log_bus_on_payload_issue
+
     // DEBUG
-    , get listeners()   { return listeners; }
-    , get tag_this()    { return  tag_this; }
+    , get listeners()    { return listeners; }
+    , set verbose  (val) { verbose =    val; }
+    , get verbose  ()    { return   verbose; }
     , log_listeners
 
+    , get tag_this()     { return tag_this; }
+    , set tag_this(val)  { tag_this  = val; }
 };
-//}}}
 //}}}
 })();
 // export {{{

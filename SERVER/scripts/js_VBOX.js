@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VBOX.js                                           ● _TAG (261210:16h:29)
+//│ js_VBOX.js                                           ● _TAG (261222:03h:16)
 //└────────────────────────────────────────────────────────────────────────────┘
 // DOC {{{
 //┌────────────────────────────────────────────────────────────────────────────┐
@@ -16,10 +16,12 @@
 // ⚠ IMPORT {{{
 
 /* exported VBOX        */
+/* globals  BUS         */
 /* globals  js_LINK     */
 /* globals  js_log      */
 /* globals  js_md       */
 /* globals  js_xpath    */
+import {    BUS         } from "./js_BUS.js"
 import {    js_LINK     } from "./js_LINK.js"
 import {    js_log      } from "./js_log.js"
 import {    js_md       } from "./js_md.js"
@@ -34,10 +36,10 @@ let tag_this = false || log_this; /* eslint-disable-line no-unused-vars */
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "VBOX"
-                 , module_num  : 0
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "VBOX"
+                , module_num : 0
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -64,7 +66,7 @@ const DATA_ATTR_JS_VBOX = "data-VBOX";
 let onload = function(e) /* eslint-disable-line no-unused-vars */
 {
 let caller = "onload";
-if(log_this) log(MODULE+caller, LBB);
+if(tag_this || BUS.tag_this) log(MODULE+caller, LBB);
 if(log_this) log("✔ document.readyState=["+document.readyState+"]");
 if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 

@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_log.js        ● $APROJECTS/LANServer/SERVER       ● _TAG (261209:19h:56)
+//│ js_log.js        ● $APROJECTS/LANServer/SERVER       ● _TAG (261223:23h:40)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -10,16 +10,14 @@ import {    js_store    } from "./js_store.js"
 //}}}
 let js_log = (function()
 {
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│  🟤 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪️
-//└────────────────────────────────────────────────────────────────────────────┘
-//nst MODULE = "⭐ js_log";
+//{{{
 let log_this = false;
 let tag_this = false || log_this;
-
-//┌────────────────────────────────────────────────────────────────────────┐
+let log = console.log;
+//}}}
+//┌────────────────────────────────────────────────────────────────────────────┐
 //│ CSS
-//└────────────────────────────────────────────────────────────────────────┘
+//└────────────────────────────────────────────────────────────────────────────┘
 //● lb0..lb9 ● lbX ● lbX {{{
 /* eslint-disable no-unused-vars */
 
@@ -65,23 +63,23 @@ const b_X  = [ b_0 ,b_1 ,b_2 ,b_3 ,b_4 ,b_5 ,b_6 ,b_7 ,b_8 ,b_9 ];
 
 /* eslint-enable  no-unused-vars */
 //}}}
-
-//┌────────────────────────────────────────────────────────────────────────┐
+//┌────────────────────────────────────────────────────────────────────────────┐
 //│ LOG TOGGLE STATE
-//└────────────────────────────────────────────────────────────────────────┘
-let log = console.log;
+//└────────────────────────────────────────────────────────────────────────────┘
 /*_ logging {{{*/
-let logging = function(state, name="", _caller="")
+let logging = function(arg1, arg2="", _caller="")
 {
-    // GET
+let { state , name , active_modules } = parse_args(arg1 , arg2 , LOGGING_KEY);
+    // GET {{{
     if(state == undefined)
     {
-        state = js_store.localStorage_getItem( LOGGING_KEY );
+        state = active_modules;
         if(!name)
             log("%c⭐ logging:%c"+(state || "NONE"), lbB, lbB+lf3);
         return state;
     }
-    // SET
+    //}}}
+    // SET {{{
     if(!registered_modules_sorted) registered_modules_sort();
 
     let notified = "";
@@ -91,6 +89,7 @@ let logging = function(state, name="", _caller="")
         if(log_this_fn && (!name || (module_name == name)) )
         {
             registered_modules[i].logging = state;
+
             log_this_fn( state ); if(state) tag_this_fn( state );   // tagging: set ● but no unset
             notified += " "+b_X[module_num % 10]+" "+module_name;
         }
@@ -99,25 +98,29 @@ let logging = function(state, name="", _caller="")
 
     // SAVE to localStorage
     if(_caller != "load_logging_modules") save_logging_modules();
+
     return state;
+    //}}}
 };
 /*}}}*/
 /*_ tagging {{{*/
-let tagging = function(state, name="", _caller="")
+let tagging = function(arg1, arg2="", _caller="")
 {
-    // GET
+let { state , name , active_modules } = parse_args(arg1 , arg2, TAGGING_KEY);
+    // GET {{{
     if(state == undefined)
     {
-        state = js_store.localStorage_getItem( TAGGING_KEY );
+        state =  active_modules;
         if(!name)
             log("%c⭐ tagging:%c"+(state || "NONE"), lbB, lbB+(state ? lf3:lf8));
         return state;
     }
-    // SET
+    //}}}
+    // SET {{{
     if(!registered_modules_sorted) registered_modules_sort();
 
     let notified = "";
-    for(let i=0; i< registered_modules.length; ++i)
+    for(let i=0; i<registered_modules.length; ++i)
     {
         let { module_name, module_num, log_this_fn, tag_this_fn } = registered_modules[i]; /* eslint-disable-line no-unused-vars */
         if(tag_this_fn && (!name || (module_name == name)) )
@@ -133,7 +136,48 @@ let tagging = function(state, name="", _caller="")
 
     // SAVE to localStorage
     if(_caller != "load_logging_modules") save_logging_modules();
+
     return state;
+    //}}}
+};
+/*}}}*/
+/*_ parse_args {{{*/
+let parse_args = function(arg1, arg2, storage_key)
+{
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ USAGE: (same for logging)
+    //├────────────────────────────────────────────────────────────────────────┤
+    //│ tagging()                 // GET THE MODULE TAGGING LIST
+    //│ tagging( true, "MODULE"); // SET MODULE TAGGING ON
+    //│ tagging(false, "MODULE"); // SET MODULE TAGGING OFF
+    //│ tagging(       "MODULE"); // TOGGLE MODULE TAGGING
+    //└────────────────────────────────────────────────────────────────────────┘
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ LIST OF CURRENNTLY TAGGING MODULES FROM localStorage
+    //└────────────────────────────────────────────────────────────────────────┘
+    let active_modules
+        =  js_store.localStorage_getItem( storage_key )
+        || "";
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ 1/2 ● FIRST ARG IS A STATE TO SET FOR [name] SECOND ARG MODULE
+    //└────────────────────────────────────────────────────────────────────────┘
+    let state = arg1;
+    let name  = arg2;
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ 2/2 ● FIRST ARG IS A MODULE NAME TO TOGGLE STATE ON OR OFF
+    //│     ➔ set to OFF if it is in the list of active modules
+    //│     ➔ set to ON  if not
+    //└────────────────────────────────────────────────────────────────────────┘
+    if(typeof   arg1 == "string")
+    {
+        name  = arg1;
+        state = !active_modules.includes( name );
+    }
+
+    return { name , state, active_modules };
 };
 /*}}}*/
 /*○ save_logging_modules {{{*/
@@ -186,7 +230,6 @@ let caller = "load_logging_modules";
     if( logging_modules ) logging_modules.split(" ").forEach((m) => logging(true, m, caller));
 };
 /*}}}*/
-
 //┌────────────────────────────────────────────────────────────────────────┐
 //│ MODULE REGISTER ● TO BE NOTIFIED OF LOG_THIS CHANGES
 //└────────────────────────────────────────────────────────────────────────┘
@@ -215,14 +258,23 @@ let registered_modules_sort = function()
 {
 //log("registered_modules_sort");
     let next
-        = registered_modules.reduce((n,a) =>   Math.max(n, a.module_num), 0              );
-    registered_modules.forEach     ((a  ) => { if(!a.module_num) a.module_num = ++next; });
-    registered_modules.sort        ((a,b) =>   a.module_num - b.module_num               );
+        = registered_modules.reduce((n,a) =>   Math.max(       n, a.module_num), 0        );
+    registered_modules.forEach     ((a  ) => { if(!a.module_num ) a.module_num = ++next; });
+    registered_modules.sort        ((a,b) =>       a.module_num - b.module_num            );
     registered_modules_sorted = true;
 //console.dir(registered_modules);
 };
 /*}}}*/
-
+/*_ get_module_num {{{*/
+let get_module_num = function(module_name)
+{
+    if(!registered_modules_sorted) registered_modules_sort();
+    for(let i=0; i<registered_modules.length; ++i)
+        if(registered_modules[i].module_name == module_name)
+            return registered_modules[i].module_num;
+    return 0;
+};
+/*}}}*/
 //┌────────────────────────────────────────────────────────────────────────┐
 //│ CONSOLE CLEAR
 //└────────────────────────────────────────────────────────────────────────┘
@@ -246,7 +298,6 @@ let console_clear = function(_caller)
     }
 };
 /*}}}*/
-
 //┌────────────────────────────────────────────────────────────────────────┐
 //│ UTIL
 //└────────────────────────────────────────────────────────────────────────┘
@@ -286,7 +337,6 @@ let moveChar = function(str, fromIndex, toIndex)
   return chars.join("");
 };
 /*}}}*/
-
 /*● get_src_link {{{*/
 let get_src_link = function(lvl=3)
 {
@@ -315,6 +365,12 @@ return    get_src_link(3).replace(/.*\/(.*)/, "$1") ;
 
 };
 /*}}}*/
+let get_caller_module_name = function()
+{
+    return get_src_link(3)
+        .   replace(/.*\/(.*)/           ,"$1")
+        .   replace(/(?:js_)*(\w+)\.js.*/,"$1");
+};
 /*_ get_src_link_line {{{*/
 let get_src_link_line = function(line)
 {
@@ -434,7 +490,6 @@ let sleep = async function(delay)
     });
 };
 /*}}}*/
-
 //┌────────────────────────────────────────────────────────────────────────┐
 //│ PUBLIC
 //└────────────────────────────────────────────────────────────────────────┘
@@ -446,6 +501,7 @@ return { name: "js_log"
     ,    console_clear
 
     // LOGGING
+    ,    get_module_num
     ,    load_logging_modules
     ,    register
     ,    logging
@@ -456,6 +512,7 @@ return { name: "js_log"
     ,    stringify
     ,    get_src_link
     ,    get_caller
+    ,    get_caller_module_name
     ,    trace
     ,    moveChar
     ,    sleep
@@ -488,5 +545,7 @@ return { name: "js_log"
 };
 //}}}
 })();
+// export {{{
 export { js_log }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
 window . js_log = js_log;
+//}}}

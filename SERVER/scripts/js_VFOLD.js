@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VFOLD.js      ● $APROJECTS/LANServer/SERVER       ● _TAG (261210:00h:56)
+//│ js_VFOLD.js      ● $APROJECTS/LANServer/SERVER       ● _TAG (261222:03h:05)
 //└────────────────────────────────────────────────────────────────────────────┘
 //{{{ DOC ● SAVE → LOAD ● [DETAILS open state] ● [CONTAINERS scrollTop]
 //┌────────────────────────────────────────────────────────────────────────────┐
@@ -17,9 +17,11 @@
 // ⚠ IMPORT {{{
 
 /* exported VFOLD       */
+/* globals  BUS         */
 /* globals  js_log      */
 /* globals  js_store    */
 /* globals  js_xpath    */
+import {    BUS         } from "./js_BUS.js"
 import {    js_log      } from "./js_log.js"
 import {    js_store    } from "./js_store.js"
 import {    js_xpath    } from "./js_xpath.js"
@@ -33,10 +35,10 @@ let tag_this = false || log_this;
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "VFOLD"
-                 , module_num  : 0
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "VFOLD"
+                , module_num : 0
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -67,7 +69,7 @@ let initialized = false;
 let onload = function(e) /* eslint-disable-line no-unused-vars */
 {
 let caller = "onload";
-if(tag_this) log(MODULE+caller, LBB);
+if(tag_this || BUS.tag_this) log(MODULE+caller, LBB);
 if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 // log {{{
     if( initialized ) return; // ...don't run twice
@@ -741,7 +743,6 @@ return { name : "VFOLD"
     , get_ancestors_with_tag
     , save_containers_scrollTop
     , load_containers_scrollTop
-
 };
 
 /*}}}*/

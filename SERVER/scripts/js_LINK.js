@@ -1,13 +1,15 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_LINK.js   ● $APROJECTS/LANServer/SERVER           ● _TAG (261207:14h:47)
+//│ js_LINK.js   ● $APROJECTS/LANServer/SERVER           ● _TAG (261222:03h:15)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
 /* exported js_LINK     */
+/* global   BUS         */
 /* global   VFOLD       */
 /* global   VINPUT      */
 /* global   js_log      */
 /* global   js_xpath    */
+import {    BUS         } from "./js_BUS.js"
 import {    VFOLD       } from "./js_VFOLD.js"  // set_DETAILS_last_toggled ● set_shiftLatched
 import {    VINPUT      } from "./js_VINPUT.js" // let ta = VINPUT  // FIXME
 import {    js_log      } from "./js_log.js"
@@ -22,10 +24,10 @@ let   tag_this;
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "js_LINK"
-                 , module_num  : 0
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "js_LINK"
+                , module_num : 0
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -50,7 +52,7 @@ let LBB = lbB+lf2+"; background-color: #000; border: 3px inset #800;";
 let onload  = function()
 {
 let caller = "onload";
-if(tag_this) log(MODULE+caller+"4 🟡 onload:", LBB);
+if(tag_this || BUS.tag_this) log(MODULE+caller+"4 🟡 onload:", LBB);
 if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 
     //┌────────────────────────────────────────────────────────────────────────┐

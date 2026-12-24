@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VIEW.js                                           ● _TAG (261211:00h:22)
+//│ js_VIEW.js                                           ● _TAG (261223:20h:07)
 //└────────────────────────────────────────────────────────────────────────────┘
 /* DOC ● Leo AI {{{
 ### Leo AI: HOW THEY WORK TOGETHER
@@ -7,7 +7,7 @@
 //│ 1. **User Action ➔ Intent (`transition`)**:
 //│ When the user clicks `save_note`, the VIEW doesn"t care
 //│ *how* saving works or whether it"s an update or creation.
-//│ It simply fires `CONTROLER.transition(VIEW_SAVE_NOTE, payload)`.
+//│ It simply fires `CONTROLER.transition(CNTRL_SAVE_NOTE, payload)`.
 //│
 //│ 2. **State Machine ➔ Side Effect (`DATA`)**:
 //│ The state machine intercepts this, updates its internal
@@ -47,10 +47,35 @@ import {    N_ARRAY     } from "./js_NOTES.js"
 import {    js_log      } from "./js_log.js"
 import {    js_ticker   } from "./js_ticker.js"
 
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ N_ARRAY
+    //├────────────────────────────────────────────────────────────────────────┤
+    //│
+    //│ ✅ TRASHED_NOTE_HEADER
+    //│
+    //│ ✅delete_nArray_at_index
+    //│ ✅delete_nArray_trashed_at_index
+    //│ ✅delete_LAST_AUTO_SAVE
+    //│
+    //│ ✅get_notes_count
+    //│ ✅get_checked
+    //│ ● get_nArray
+    //│ ● get_nArray_buffer
+    //│ ● get_nArray_trashed_buffer
+    //│ ● get_nArray_trashed_length
+    //│
+    //│ ● import_note
+    //│
+    //│ ✅is_last_note_AUTO_SAVE
+    //│ ✅is_last_note_index
+    //│
+    //│ ● set_checked
+    //│
+    //└────────────────────────────────────────────────────────────────────────┘
 
 //}}}
 let VIEW = (function() {
-// ● PARAMS {{{
+// 🟤 INTERN {{{
 // ⚠ INTERN log {{{
 const MODULE = "%c🔴VIEW\t\t● ";
 let log_this = false;
@@ -58,10 +83,10 @@ let tag_this = false || log_this;
 //{{{
 /* eslint-disable no-unused-vars */
 
-js_log.register( { module_name : "VIEW"
-                 , module_num  : 2
-                 , log_this_fn : (state) => log_this = state
-                 , tag_this_fn : (state) => tag_this = state } );
+js_log.register({ module_name: "VIEW"
+                , module_num : 2
+                , log_this_fn: (state) => log_this = state
+                , tag_this_fn: (state) => tag_this = state });
 
 let log                                        = js_log.log;
 let console_clear                              = js_log.console_clear;
@@ -85,15 +110,22 @@ let LBB = lbB+lf2+"; background-color: #200; border: 3px inset #800;";
 // ⚠ INTERN BUS EVENTS {{{
 const {       CNTRL_STATE_CHANGED
       ,       N_ARRAY_ADD
-      ,       N_ARRAY_DELETE_LAST_AUTO_SAVE
+      ,       N_ARRAY_EMPTY_TRASH
+      ,       N_ARRAY_IMPORT_BUFFER
       ,       N_ARRAY_UPDATE
       ,       N_FETCH_NOTES_LOADED
       ,       N_FETCH_REQUEST_UPLOAD
       ,       N_FETCH_STATUS
-      ,       VIEW_DELETE_NOTE
-      ,       VIEW_LAYOUT_NOTES             /* eslint-disable-line no-unused-vars */
-      ,       VIEW_SAVE_NOTE
-      ,       VIEW_SELECT_NOTE
+      ,       VIEW_CHECK_INPUT_EMPTY_STATE
+      ,       CNTRL_DELETE_NOTE
+      ,       CNTRL_LAYOUT_NOTES             /* eslint-disable-line no-unused-vars */
+      ,       VIEW_RESUME_EDITING_INDEX
+      ,       CNTRL_SAVE_NOTE
+      ,       CNTRL_SELECT_NOTE
+      ,       CNTRL_UPDATE_TRASH
+      ,       VINPUT_SYNC_N_ARRAY_INDEX
+      ,       VIEW_START_EDITING
+      ,       VIEW_STOP_EDITING
       } = BUS.EVENTS;
 //}}}
 // ⚠ INTERN BUS STATES {{{
@@ -104,27 +136,30 @@ const {       STATE1_IDLE
       } = BUS.STATES;
 
 //}}}
+//}}}
+// 🔴 GUI {{{
 // ⚠ DOM {{{
 
-const AUTO_SAVE_IDLE_INTERVAL_MS = 5000;
-const AUTO_SAVE_EDIT_INTERVAL_MS = 1000;
-const AUTO_SAVE_TAG              = "(AUTO_SAVE)\n";
+const TICKER_IDLE_INTERVAL_MS   = 5000;
+const TICKER_EDIT_INTERVAL_MS   = 1000;
 
-const BUTTON_PURGE_NAME          = "No Deleted Notes";
-const BUTTON_PURGE_TITLE         = "▲ Import Deleted Notes";
+const BUTTON_PURGE_NAME         = "No Deleted Notes";
+const BUTTON_PURGE_TITLE        = "▲ Import Deleted Notes";
 
-const BUTTON_EXPORT_NAME         = "Export → 📝";
-const BUTTON_EXPORT_TITLE        = "Export Notes\nto Clipboard";
+const BUTTON_EXPORT_NAME        = "Export → 📝";
+const BUTTON_EXPORT_TITLE       = "Export Notes\nto Clipboard";
 
-const BUTTON_IMPORT_NAME         =            "↓ Import ↑";
-const BUTTON_IMPORT_TITLE        = "Import Notes\npasted in Input\n▲ above";
+const BUTTON_IMPORT_NAME        =            "↓ Import ↑";
+const BUTTON_IMPORT_TITLE       = "Import Notes\npasted in Input\n▲ above";
 
-const STATUS_LINE_TITLE          = "Click: brighter — bigger — dimmer";
+const STATUS_LINE_TITLE         = "Click: brighter — bigger — dimmer";
 
 const PLACEHOLDER_CREATE_PROMPT = "Type your note here...";
 const PLACEHOLDER_IMPORT_PROMPT = "\n" + "Paste all Notes to import here...";
 const PLACEHOLDER_EXPORT_REPORT = "\n" + "{count}Notes\n" + "have been exported\n" + "into the clipboard";
 const PLACEHOLDER_IMPORT_REPORT = "\n" + "{count}Notes\n" + "have been imported\n" + "from the clipboard";
+
+const NO_NOTES_YET_TD_CLASS     = "no_notes_yet_TD";
 
 let note_DETAILS;
 let note_input_TA;
@@ -134,16 +169,13 @@ let notes_TABLE;
 let notes_trashed_BUTTON;
 
 /*}}}*/
-//}}}
-// ● GUI {{{
 // 🟤 LOAD ● GUI ● HANDLERS {{{
-//● onload ● [emit VIEW_SELECT_NOTE] ● [on: CNTRL_STATE_CHANGED]  {{{
+//● onload ● [emit CNTRL_SELECT_NOTE] ● [on: CNTRL_STATE_CHANGED]  {{{
 let onload = function(e)
 {
 // ⚠ log {{{
 let caller = "VIEW.onload("+e.type+")";
-if(tag_this) log(MODULE+caller, LBB);
-//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+if(tag_this || BUS.tag_this) log(MODULE+caller, LBB);
 if(log_this) {
     log(MODULE+caller, LBB);
     log("%c................e.type %c["+ e.type              +"]", lf6 , lb1);
@@ -170,13 +202,28 @@ if( note_input_TA ) {
     note_input_TA    .addEventListener("focus"            , input_focus_listener        );
     //}}}
     // START INPUT POLLING TICKER {{{
-    js_ticker.setInterval(() => save_note_auto({ type: "AUTO_SAVE" }), AUTO_SAVE_IDLE_INTERVAL_MS);
+    js_ticker.setInterval(poll_input_text, TICKER_IDLE_INTERVAL_MS);
 
     //}}}
-    // LISTEN TO CONTROLER STATE {{{
-    BUS.on(N_FETCH_NOTES_LOADED, (payload) => layout_notes ( payload )                            , "VIEW:layout_notes" );
-    BUS.on(CNTRL_STATE_CHANGED , (payload) => render_state ( payload.cntrlStateKey, payload.data ), "VIEW:render_state" );
-    BUS.on(N_FETCH_STATUS      , (payload) => render_status( payload )                            , "VIEW:render_status");
+    // SUBSCRIBE TO BUS.EVENTS {{{
+
+  //BUS.on(CNTRL_STATE_CHANGED          , render_state                           );
+    BUS.on(CNTRL_STATE_CHANGED          , render_state                         , ["cntrl_state", "content", "id"]);
+
+  //BUS.on(N_FETCH_NOTES_LOADED         , (payload) => layout_notes ( payload )  );
+    BUS.on(N_FETCH_NOTES_LOADED         ,              layout_notes            , ["nArray", "standout_index", "_caller"]);
+
+  //BUS.on(N_FETCH_STATUS               , (payload) => render_status( payload )  );
+    BUS.on(N_FETCH_STATUS               ,              render_status           , ["status", "notes_uploaded"]);
+
+  //BUS.on(VIEW_CHECK_INPUT_EMPTY_STATE , input_check_empty_state                );
+    BUS.on(VIEW_CHECK_INPUT_EMPTY_STATE , input_check_empty_state              , ["input_value"]);
+
+    BUS.on(VIEW_RESUME_EDITING_INDEX    , edit_input_index           , ["index" ]);
+    BUS.on(CNTRL_UPDATE_TRASH           , update_notes_trashed_BUTTON, ["reason"]);
+
+    BUS.on(VIEW_START_EDITING           , poll_start_editing         , ["reason", "text" ]);
+    BUS.on(VIEW_STOP_EDITING            , poll_stop_editing          , ["reason", "text" ]);
     //}}}
 // ⚠ log {{{
 if(log_this) {
@@ -268,11 +315,12 @@ if(tag_this) log(MODULE+caller, LBB);
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ GUI DOM REFS
     //└────────────────────────────────────────────────────────────────────────┘
-    note_input_TA            = document.querySelector("#note_input_TA"      );
-    note_save_BUTTON         = document.querySelector("#note_save_BUTTON"   );
-    notes_DIV                = document.querySelector("#notes_DIV"          );
-    notes_TABLE              = document.querySelector("#notes_TABLE"        );
+    note_input_TA            = document.querySelector("#note_input_TA"       );
+    note_save_BUTTON         = document.querySelector("#note_save_BUTTON"    );
+    notes_DIV                = document.querySelector("#notes_DIV"           );
+    notes_TABLE              = document.querySelector("#notes_TABLE"         );
     notes_trashed_BUTTON     = document.querySelector("#notes_trashed_BUTTON");
+    update_notes_trashed_BUTTON({ reason: caller });
 
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ ⚠ LEAK (VIEW ➔ VINPUT)
@@ -280,7 +328,6 @@ if(tag_this) log(MODULE+caller, LBB);
     VINPUT.add_notes_GUI( {   note_DETAILS
                           ,   note_input_TA
                           ,   notes_DIV
-                          ,   notes_TABLE
    });
 };
 /*}}}*/
@@ -292,10 +339,10 @@ let caller = "saveButton_on_click";
 if(tag_this) console_clear("VIEW."+caller);
 if(tag_this) log(MODULE+caller, LBB);
 //}}}
-        let content = note_input_TA.value.trim();
-        let index   = get_editing_note_index();
-      //let content   = note_input_TA.dataset.content;  // as set by VINPUT.reset_input() //FIXME
-        BUS.emit(VIEW_SAVE_NOTE, { type: e.type, content, index }, caller);
+    let content = note_input_TA.value.trim();
+    let index   = get_editing_note_index();
+
+    BUS.emit(CNTRL_SAVE_NOTE, { actionName: CNTRL_SAVE_NOTE, type: e.type, content, index }, caller);
 };
 /*}}}*/
 /*_ notes_TABLE_on_click {{{*/
@@ -311,20 +358,24 @@ if(tag_this) log(MODULE+caller, LBB);
 
     //┌────────────────────────────────────────────────────────────────┐
     //│ ID      **nArray[index)**
+    //│ ⚠ ONLY layout_notes matches dataset.id with row index
     //└────────────────────────────────────────────────────────────────┘
-    let noteId = row.dataset.id;
+  //let noteId = row.dataset.id;
+    let rows   = notes_TABLE.firstElementChild.children;
+    let noteId = Array.from( rows ).indexOf( row );
 
     //┌────────────────────────────────────────────────────────────────┐
     //│ DELETE  **delete-btn**
-    //│ notes_TABLE ● VIEW_DELETE_NOTE
+    //│ notes_TABLE ● CNTRL_DELETE_NOTE
     //└────────────────────────────────────────────────────────────────────┘
     if(e.target.classList.contains("delete_button"))
     {
       //[❌] TODO3
-        BUS  .      emit(VIEW_DELETE_NOTE, noteId, caller);
+      //BUS  .      emit(CNTRL_DELETE_NOTE, { index: noteId }, caller);
+        BUS  .      emit(CNTRL_DELETE_NOTE, { actionName: CNTRL_DELETE_NOTE, index: noteId }, caller);
     }
     //┌────────────────────────────────────────────────────────────────┐
-    //│ notes_TABLE ● VIEW_SELECT_NOTE
+    //│ notes_TABLE ● CNTRL_SELECT_NOTE
     //└────────────────────────────────────────────────────────────────────┘
     else {
         //┌────────────────────────────────────────────────────────────┐
@@ -334,7 +385,9 @@ if(tag_this) log(MODULE+caller, LBB);
 //              note_input_TA.value = content;
 //              note_input_TA.title = 'VIEW\n🔵 notes_TABLE.addEventListener("click")'; /* eslint-disable-line quotes */
       //[✅] TODO4
-        BUS  .      emit(VIEW_SELECT_NOTE, { type: e.type, id: noteId, content }, caller);
+
+      //BUS.emit(CNTRL_SELECT_NOTE, { type: e.type, id: noteId, content }, caller);
+        BUS.emit(CNTRL_SELECT_NOTE, { actionName: CNTRL_SELECT_NOTE, type: e.type, id: noteId, content }, caller);
     }
 };
 /*}}}*/
@@ -345,14 +398,18 @@ let document_on_visibilitychange = function(e)
 let caller = "document_on_visibilitychange";
 if(tag_this) log(MODULE+caller, LBB);
 //}}}
-    if( document.hidden && note_input_TA.value )
+    if(document.hidden)
     {
-        VINPUT.input_save("visibilitychange listener");
-        let payload
-            = { index  : get_editing_note_index()
-              , content: note_input_TA.value
-            };
-        onclick_SAVE( { type: e.type, ...payload } );
+        if(    note_input_TA.value.trim()
+           && !is_input_auto_insert_prefix()
+          ) {
+            VINPUT.input_save_localStorage("visibilitychange listener");
+            let payload
+                = { index  : get_editing_note_index()
+                    , content: note_input_TA.value.trim()
+                };
+            onclick_SAVE( { type: e.type, ...payload } );
+        }
     }
 };
 /*}}}*/
@@ -405,9 +462,6 @@ let update_layout_width = function(w)
 };
 /*}}}*/
 //}}}
-//}}}
-//  ● NOTE {{{
-// 🟡 NOTE RENDER {{{
 // ● layout_notes {{{
 //┌─────────────────────────────────────────────────────────────────[...]
 //│ LAYOUT & RENDER             🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴
@@ -456,6 +510,13 @@ if(log_this) log("...TABLE NOT FOUND", lb1+lbB);
     //└──────────────────────────────────────────────────────────────[...]
     standout_note_at_index( standout_index );
 
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ POINT TO NEXT NEW NOTE NUMBER
+    //└────────────────────────────────────────────────────────────────────────┘
+    let input_buffer = note_input_TA.value.trim();
+    if(!input_buffer)
+        clr_editing_note_index(-1, _caller);
+
     //┌──────────────────────────────────────────────────────────────[...]
     //│ UPDATE SUMMARY
     //└──────────────────────────────────────────────────────────────[...]
@@ -496,10 +557,20 @@ let layout_notes_update_summary = function(payload)
 /*_ layout_notes_TABLE {{{*/
 let layout_notes_TABLE = function(nArray)
 {
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ 🚧 FIXME:
+    //│ Optimize using a dirty flag ?
+    //│ ...a table row can:
+    //│ - be deleted
+    //│ - be moved
+    //│ - change content
+    //└────────────────────────────────────────────────────────────────────────┘
+
     let innerHTML
         = nArray.length
         ? nArray.map((note, index) => layout_get_TR(note, index)).join("")
-        : "<TR><TD class='no_notes_yet_TD' colspan='6'>No notes yet</TD></TR>"
+        : "<TR><TD class='"+NO_NOTES_YET_TD_CLASS+"' colspan='6'>No notes yet</TD></TR>"
     ;
 
     notes_TABLE.innerHTML = "<TABLE id='notes_TABLE'>"+ innerHTML +"</TABLE>";
@@ -509,11 +580,10 @@ let layout_notes_TABLE = function(nArray)
 let layout_get_TR = function(note, index)
 {
     return ""
-        + "<TR         class='"+ layout_get_note_class  (note) +"'"
-        +     "      data-id='"+                    index  +"'"
-        +     " data-content='"+ layout_get_note_content(note) +"'"
-        +  "                                                     >"
-        + layout_get_TD_note_num(note, index)
+        + "<TR         class='"+ layout_get_note_class  (note ) +"'"
+        +     " data-content='"+ layout_get_note_content(note ) +"'"
+        +  "                                                      >"
+        + layout_get_TD_note_index(note, index)
         + layout_get_TD_check   (note, index)
         + layout_get_TD_edit    ()
         + layout_get_TD_text    (note)
@@ -523,8 +593,8 @@ let layout_get_TR = function(note, index)
     ;
 };
 /*}}}*/
-/*_ layout_get_TD_note_num {{{*/
-let layout_get_TD_note_num = function(note, index)
+/*_ layout_get_TD_note_index {{{*/
+let layout_get_TD_note_index = function(note, index)
 {
     return  "<TD>"
         +   " <div class='note_num'>"+ (index+1) +"</div>"
@@ -586,14 +656,14 @@ let layout_get_TD_delete   = function()
 let layout_get_note_class = function(note)
 {
     return "note_row"
-        +  (note.checked                        ? " checked"  :"")+"'"
-        +  (note.text.includes( AUTO_SAVE_TAG ) ? " AUTO_SAVE":"")+"'";
+        +  (note.checked                            ? " checked"  :"")+"'"
+    ;
 };
 /*}}}*/
 /*_ layout_get_note_content {{{*/
 let layout_get_note_content = function(note)
 {
-    return escapeHTML( note.text ).replace(AUTO_SAVE_TAG, "");
+    return escapeHTML( note.text );
 };
 /*}}}*/
 /*_ layout_get_note_time {{{*/
@@ -603,146 +673,46 @@ let layout_get_note_time = function(note)
 };
 /*}}}*/
 //}}}
+//}}}
+// 🟠 NOTE      ● render ● status ● buttons ● edit ● input {{{
+// 🟡 NOTE RENDER {{{
 //● render_state     ➔ note_save_BUTTON ● VINPUT  ● NOTES TABLE {{{
-let render_state = function(cntrl_state, payload)
+let render_state = function(payload)
 {
-// log {{{
-let caller = "render_state("+cntrl_state+")";
-if(tag_this) log(MODULE+caller, LBB);
+// ⚠ log {{{
+let caller = "render_state";
+if( !BUS.assert_handler_payload_keys(caller, payload, ["cntrl_state"]) ) return;
+    let cntrl_state = payload.cntrl_state;
+//}}}
+// ⚠ log {{{
+if(tag_this) log(MODULE+caller+"%c"+cntrl_state, LBB, lf3);
 if(log_this) {
     log("%c● called_by..:\t%c" + get_src_link()                        , lf6 , lb0);
-    log("%c● cntrl_state:\t%c["+ cntrl_state                       +"]", lf6 , lb1);
     log("%c● payload....:\t%c["+ ellipsis(JSON.stringify(payload)) +"]", lf6 , lb3);
 }
 //}}}
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ Render *VIEW CHANGE* based on *CONTROLER STATE CHANGE* notification
-    //└────────────────────────────────────────────────────────────────────────┘
     switch( cntrl_state ) {
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ ● STATE1_IDLE       ● INPUT_CLEAR ● SAVE_BUTTON_RESET
-    //└────────────────────────────────────────────────────────────────────────┘
-    //{{{
-    case  STATE1_IDLE      :                    // POINT TO SELECTED NOTE INDEX
-    note_save_BUTTON.style.pointerEvents    = "";
-    set_el_label(note_save_BUTTON, "Add Note #"+ (N_ARRAY.get_NOTES_count()+1));
 
-    if(VINPUT.value) VINPUT.reset_input();
+    case  STATE1_IDLE      :
+    note_5_onclick_edit_text_index("", -1, cntrl_state);
     break;
 
-    //}}}
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ ● STATE2_EDITING   ● INPUT_LOAD ● SAVE_BUTTON_ADJUST **TODO**
-    //└────────────────────────────────────────────────────────────────────────┘
-    //{{{
-    case  STATE2_EDITING   :                    // POINT TO EDITED NOTE INDEX
-
-    // UNFREEZE BUTTON CLICK HANDLING
-    note_save_BUTTON.style.pointerEvents    = "";
-
-    note_5_onclick_edit_text_index(payload.content, payload.id);
+    case  STATE2_EDITING   :
+    if( !BUS.assert_handler_payload_keys(caller, payload, ["content", "id"]) ) return;
+    note_save_BUTTON.style.pointerEvents = "";
+    note_5_onclick_edit_text_index(payload.content, payload.id, cntrl_state);
     break;
 
-    //}}}
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ ● STATE3_SAVING
-    //│ ● STATE4_DELETING
-    //└────────────────────────────────────────────────────────────────────────┘
-    //{{{
     case  STATE3_SAVING    :
     case  STATE4_DELETING  :
-
-    // ● FREEZE BUTTON CLICK HANDLING
     note_save_BUTTON.style.pointerEvents = "none";
-
-    // SHOW STATE LABEL
     set_el_label(note_save_BUTTON, ((cntrl_state === STATE3_SAVING) ? "SAVING...⚙" : "DELETING...🗑"), GLOW_TIME_MS);
     set_el_label(note_save_BUTTON, ((cntrl_state === STATE3_SAVING) ? "SAVED...✔"  : "DELETED...✔"  ), GLOW_TIME_MS);
-
     break;
-    //}}}
+
     }
 };
 //}}}
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ NOTE BUTTON LABEL
-//└────────────────────────────────────────────────────────────────────────────┘
-/*_ set_el_label {{{*/
-// const {{{
-const GLOW_TIME_MS = 1000;
-const LABEL_QUEUE  = "labelQueue"; // ATTRIBUTE=[data-label-queue]
-
-let drain_label_timeout;
-//}}}
-let set_el_label = function(el,label,duration_arg=0)
-{
-// ⚠ log {{{
-let caller = "set_el_label("+(el.id || el.tagName)+")";
-//}}}
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ DEBOUNCE
-    //└────────────────────────────────────────────────────────────────────────┘
-    if(label == el.textContent) return;
-    let q_array             = JSON.parse(el.dataset[LABEL_QUEUE] || "[]");
-    let found; q_array.forEach((q_item) => found ||= (q_item.text == label));
-    if( found ) return;
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ PUSH LATEST LABEL    ● AT QUEUE END
-    //└────────────────────────────────────────────────────────────────────────┘
-if(tag_this) log(MODULE+caller+" %c duration=["+duration_arg+"] %c label=["+label+"]", LBB,LBB+lf3,LBB+lf5);
-
-    q_array.push({ text: label , duration: duration_arg } );
-
-    el.dataset[LABEL_QUEUE] = JSON.stringify( q_array );
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ DRAIN OLDEST LABEL  ● FROM QUEUE HEAD
-    //└────────────────────────────────────────────────────────────────────────┘
-    if(!drain_label_timeout)
-        drain_label_handler(el);
-};
-/*}}}*/
-/*_ drain_label_handler {{{*/
-let drain_label_handler = function(el)
-{
-// ⚠ log {{{
-let caller = "drain_label_handler("+(el.id || el.tagName)+")";
-if(log_this) log(MODULE+caller, LBB);
-//}}}
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ One down...
-    //└────────────────────────────────────────────────────────────────────────┘
-    drain_label_timeout = null;
-    el.classList.remove("pending");
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ *q_array.length* to go...
-    //└────────────────────────────────────────────────────────────────────────┘
-    let q_array = JSON.parse(el.dataset[LABEL_QUEUE] || "[]");
-    if(!q_array.length ) return;
-
-    let { text, duration } = q_array.shift();
-
-    el.dataset[LABEL_QUEUE] = JSON.stringify( q_array );
-
-if(tag_this) log(MODULE+caller+": 🟤"+(duration ? "TRANSIENT("+duration+"ms)":"PERMANENT")+(q_array.length ? (" OF "+q_array.length+" LABELS"):" LAST LABEL")+"%c"+text, LBB,LBB);
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ SET LABEL TEXT AND STYLE
-    //└────────────────────────────────────────────────────────────────────────┘
-    el.textContent = text;
-    el.classList.toggle("pending", !!duration);
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ SCHEDULE NEXT AFTER TRANSIENT GLOW DURATION
-    //└────────────────────────────────────────────────────────────────────────┘
-    if(duration || q_array.length)
-        drain_label_timeout = setTimeout(drain_label_handler, duration, el);
-
-};
-/*}}}*/
 //┌────────────────────────────────────────────────────────────────────────────┐
 //│ NOTE TABLE ROW
 //└────────────────────────────────────────────────────────────────────────────┘
@@ -752,6 +722,13 @@ let standout_note_index;
 //}}}
 let standout_note_at_index = function(index=-1)
 {
+    // NO CHANGE {{{
+    let no_change
+        = (index >= 0)
+        ?  (standout_note_index == index    )
+        :  (standout_note_index == undefined);
+    if( no_change ) return;
+    //}}}
 // ⚠ log {{{
 let caller = "standout_note_at_index";
 if(tag_this) log(MODULE+caller+"(index "+index+")", LBB);
@@ -761,19 +738,17 @@ if(tag_this) log(MODULE+caller+"(index "+index+")", LBB);
     if( index      < 0)
         index      = standout_note_index;
     //}}}
-    // CLIP AT LAST NOTE {{{
-    let last_index = N_ARRAY.get_NOTES_count() - 1;
-    if( index      > last_index)
-        index      = last_index;
-    //}}}
-    // IGNORE AUTO_SAVE NOTE {{{
-    if(   N_ARRAY.is_last_note_index( index )
-       && N_ARRAY.is_last_note_AUTO_SAVE()
+    // CLIP AT LAST NOTE ROW {{{
+    let notes_rows = notes_TABLE.querySelectorAll("TR");
+    if(!notes_rows ) return;
+
+    if(   (index <  0            )
+       || (index >= notes_rows.length)
       )
-        index      = standout_note_index;
+        index    = notes_rows.length - 1;
     //}}}
     // SCROLL NOTE INTO THE NOTES TABLE VIEWPORT {{{
-    if( index ) {
+    if(index >= 0) {
         standout_note_index = index;
         note_scrollIntoView( index );
     }
@@ -795,25 +770,18 @@ if(tag_this) log(MODULE+caller+"(index "+ index+")", LBB);
         return;
 
     //}}}
-    // CLIP AT LAST NOTE {{{
-    let nArray = N_ARRAY.get_nArray();
-    if( !nArray.length ) return;
+    // CLIP AT LAST NOTE ROW {{{
+    let notes_rows = notes_TABLE.querySelectorAll("TR");
+    if(!notes_rows ) return;
 
     if(   (index <  0            )
-       || (index >= nArray.length)
+       || (index >= notes_rows.length)
       )
-        index  = nArray.length - 1;
-
-    let              index_max = N_ARRAY.get_NOTES_count() - 1;
-    index = Math.min(index_max, index);
-
+        index    = notes_rows.length - 1;
     //}}}
-    // HIGHLIGHT SELECTED NOTE TR {{{
-    let tr = notes_TABLE.firstElementChild.children[ index ];
-    if( tr ) {
-        tr.classList.add("standout");
-        scroll_TR_intoView( tr );
-    }
+    // HIGHLIGHT SELECTED NOTE ROW {{{
+        notes_rows[ index ].classList.add("standout");
+        scroll_TR_intoView( notes_rows[ index ] );
     //}}}
 };
 //}}}
@@ -933,16 +901,12 @@ let show_status = function(msg)
 {
 let caller = "show_status";
 if(tag_this) log(MODULE+caller+" %c"+ msg, LBB, lb0);
-//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 
     let status_line = get_status_line();
     if(!status_line) return;
 
     status_line.msg        = msg;
     status_line.innerHTML  = msg +" "+ (status_line.tail_msg || "");
-
-    // ... with a copy to *note_save_BUTTON* title
-    note_save_BUTTON.title = msg;
 };
 /*}}}*/
 /*_ tail_status ● Update tail message in status line {{{*/
@@ -997,7 +961,7 @@ if(tag_this) log(MODULE+caller+"(count "+ count +")", LBB);
 let onclick_SAVE = function(payload)
 {
 // ⚠ log {{{
-    let caller = "N_ARRAY.onclick_SAVE ";
+    let caller = "onclick_SAVE";
 if(tag_this) log(MODULE+caller, LBB);
 //}}}
     // CHECH FOR A BAD CALL SIGNATURE {{{
@@ -1018,37 +982,36 @@ if(tag_this) log(MODULE+caller, LBB);
     let text  =    payload.content;
 
     //}}}
-    // CLEAR AUTO_SAVE NOTE {{{
-    BUS.emit_OOB(N_ARRAY_DELETE_LAST_AUTO_SAVE , payload, caller);
-
-    //}}}
     // 1/2 UPDATE ● f(payload.index) {{{
     if(index >= 0) {
-        BUS.emit(       N_ARRAY_UPDATE       , { index, text }             );
-        BUS.emit(       N_FETCH_REQUEST_UPLOAD, "Note #"+(index+1)+" EDITED");
+        BUS.emit(       N_ARRAY_UPDATE        , { index , text });
+        BUS.emit(       N_FETCH_REQUEST_UPLOAD, { reason: "Note #"+(index+1)+" EDITED" });
     }
     //}}}
     // 2/2 ADD {{{
     else {
-        BUS.emit(       N_ARRAY_ADD          , {        text }             );
-        index = N_ARRAY.get_NOTES_count() - 1;
-        BUS.emit(       N_FETCH_REQUEST_UPLOAD, "Note #"+(index+1)+ " ADDED");
+        BUS.emit(       N_ARRAY_ADD           , { text });
+        index = get_notes_count() - 1;
+        BUS.emit(       N_FETCH_REQUEST_UPLOAD, { reason: "Note #"+(index+1)+ " ADDED" });
     }
     //}}}
 //    // VIEW UPDATE NOTES TABLE {{{
 //    payload    = { nArray, index, caller };
-//    BUS.emit(           VIEW_LAYOUT_NOTES    , payload);
+//    BUS.emit(           CNTRL_LAYOUT_NOTES    , payload);
 //    //}}}
 };
 //}}}
 /*● note_2_onclick_import ● onclick ● cb_BUTTON {{{*/
 let note_2_onclick_import = function(e)
 {
-let caller = "note_2_onclick_import ";
+// ⚠ log {{{
+let caller = "note_2_onclick_import";
 if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
-    // EMPTY INPUT ➔ return {{{
+//}}}
+    // EMPTY INPUT ➔ return
     let input_buffer = note_input_TA.value.trim();
-    if(!input_buffer) {
+    if(!input_buffer)
+    {
         let placeholder = VIEW.PLACEHOLDER_IMPORT_PROMPT;
         center_input_placeholder(  placeholder
                                  , PLACEHOLDER_PROMPT_SHOW_TIME_MS);
@@ -1058,72 +1021,7 @@ if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
     // clear note_input_TA
     VINPUT.reset_input("note_2_onclick_import");
 
-    //}}}
-    // CLEAR AUTO_SAVE NOTE {{{
-    if( N_ARRAY.is_last_note_AUTO_SAVE())
-    {
-      //note_6_onclick_delete(e, N_ARRAY.get_NOTES_count()-1);
-        delete_LAST_AUTO_SAVE();
-    }
-    //}}}
-    // parse pasted lines {{{
-    let lines = input_buffer.split("\n");
-    let text  = "";
-    let imported_notes_count = 0;
-    for(let i = 0; i < lines.length; ++i)
-    {
-        // 1/2 TRASHED_NOTE_HEADER ➔ FLUSH PREVIOUS {{{
-        let line = lines[i];
-        if( line.includes( N_ARRAY.TRASHED_NOTE_HEADER ) )
-        {
-            // 🔴 FLUSH PENDING RECOLLECTED_NOTE
-            if( text ) {
-                N_ARRAY.import_note( { text , timestamp: Date.now() } );
-                imported_notes_count += 1;
-            }
-            // 🟠 SKIP "Node #..." LINE
-            text = "";
-        }
-        //}}}
-        // 2/2 NEXT LINE OF TEXT
-        else {
-            //┌────────────────────────────────────────────────────────────────────────────┐
-            //│ FIRST LINE: Import should **auto-number** added notes
-            //│ [ ] ...but not not those starting with a number marker
-            //│       !match(/^\d+\s/)
-            //└────────────────────────────────────────────────────────────────────────────┘
-            if(!text && !line.match(/^\s*\d+\.\s+/))
-            {
-                text = (N_ARRAY.get_NOTES_count() + 1) +". ";
-            }
-            text    += line+"\n";
-        }
-    }
-    // 🟡 FLUSH PENDING RECOLLECTED_NOTE
-    if( text ) {
-        N_ARRAY.import_note( { text , timestamp: Date.now() } );
-        imported_notes_count += 1;
-    }
-
-    //}}}
-    // N_FETCH_REQUEST_UPLOAD + layout_notes {{{
-    if( imported_notes_count )
-    {
-        let reason = "Note (x"+ N_ARRAY.get_NOTES_count() +") " +" IMPORTED";
-        BUS.emit(N_FETCH_REQUEST_UPLOAD,reason);
-
-        let placeholder
-            = VIEW.PLACEHOLDER_IMPORT_REPORT
-            . replace("{count}", imported_notes_count+" ");
-
-        center_input_placeholder(  placeholder
-                                 , PLACEHOLDER_REPORT_SHOW_TIME_MS);
-
-        // UPDATE NOTES TABLE
-        layout_notes({ nArray: N_ARRAY.get_nArray(), _caller: caller });
-
-    }
-    //}}}
+    BUS.emit(N_ARRAY_IMPORT_BUFFER, { buffer: input_buffer });
 };
 //}}}
 /*● note_3_onclick_export ● onclick ● cb_BUTTON {{{*/
@@ -1133,7 +1031,7 @@ let note_3_onclick_export = function(e)
 let caller = "note_3_onclick_export";
 if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
 //}}}
-    if(!N_ARRAY.get_NOTES_count()) return;
+    if(!get_notes_count()) return;
 
     let buffer = N_ARRAY.get_nArray_buffer();
 
@@ -1141,7 +1039,7 @@ if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
 
     let placeholder
         = VIEW.PLACEHOLDER_EXPORT_REPORT
-        .  replace("{count}", N_ARRAY.get_NOTES_count()+" ");
+        .  replace("{count}", get_notes_count()+" ");
     center_input_placeholder(placeholder, PLACEHOLDER_REPORT_SHOW_TIME_MS);
 };
 //}}}
@@ -1161,7 +1059,11 @@ let caller = "note_3_onclick_select";
     //}}}
     // LABEL "click"   ● pick current label symbol {{{
     else {
+        // USE SHOWN LABEL
         text   = e.target.dataset.text || e.target.textContent;
+
+        // PREVENT SELECTION POPUP
+        e.preventDefault();
     }
 // ⚠ log {{{
 if(tag_this) log(MODULE+caller+"("+text+")", LBB);
@@ -1184,7 +1086,7 @@ if(tag_this) log(MODULE+caller+"("+text+")", LBB);
 let note_4_onclick_check = function(e,index)
 {
 // ⚠ log {{{
-let caller = "note_4_onclick_check ";
+let caller = "note_4_onclick_check";
 if(tag_this) log(MODULE+caller+" "+ e.type, LBB);
 //}}}
     // cancelBubble ● cancel container's click delegation {{{
@@ -1205,119 +1107,132 @@ if(tag_this) log(MODULE+caller+" "+ e.type, LBB);
     e.target.classList.remove("onShift");
     //}}}
     // TOGGLE NOTE CHECKED STATE {{{
-    index       = parseInt( index );
-    let checked = !N_ARRAY.get_checked(index);
+    index       =     parseInt( index );
+    let checked = !get_checked( index );
     N_ARRAY.set_checked(index, checked);
     //}}}
     // SYNC NOTE CHECK STATE STYLE {{{
     e.target.classList.toggle("checked", checked);
 
-    let is_AUTO_SAVE_note
-        =  N_ARRAY.is_last_note_index(index)
-        && N_ARRAY.is_last_note_AUTO_SAVE();
-
     e.target.closest("TR")
         .className =           "note_row "
-        + (          checked ? " checked"  :"")  // NOTES TR STYLE *CHECK*
-        + (is_AUTO_SAVE_note ? " AUTO_SAVE":""); // NOTES TR STYLE *AUTO_SAVE* (preserved)
+        + (          checked ? " checked"  :"") // NOTES TR STYLE *CHECK*
+    ;
     //}}}
     // ADJUST INPUT STYLE ● while editing checked note {{{
-    if(VIEW.get_editing_note_index() == index)
+    if(get_editing_note_index() == index)
         note_input_TA.classList.toggle("checked", checked);
     //}}}
     // REQUEST **SERVER-SIDE** NOTE CHECK STATE *UPDATE* {{{
-    BUS.emit(N_FETCH_REQUEST_UPLOAD,"Note #"+(index+1)+" CHECKED");
+    BUS.emit(N_FETCH_REQUEST_UPLOAD, { reason: "Note #"+(index+1)+" CHECKED" });
 
     //}}}
 };
 //}}}
 //● note_5_onclick_edit_text_index {{{
-let note_5_onclick_edit_text_index = function(text,index)
+let note_5_onclick_edit_text_index = function(text,index,cntrl_state)
 {
 // ⚠ log {{{
 let caller = "note_5_onclick_edit_text_index";
-//(tag_this) log(MODULE+caller+"%c e.type "+ e.type +"%c index "+ index, LBB, lb0+lf1, lb0+lf2);
 if(tag_this) log(MODULE+caller+"%c"+ ellipsis(text,32) +"%c index "+ index, LBB, lb0+lf1, lb0+lf2);
 //}}}
-    // STORE CURRENT INPUT CONTENT (to be restored by next reload) {{{
-    VINPUT.input_save(caller);
-
-    //}}}
-    // TOGGLE OFF CURRENT EDIT {{{
-    let editing_note_index  = VIEW.get_editing_note_index();
-    if( editing_note_index >= 0)
-    {
+    // TOGGLE OFF CURRENT EDIT ● RETURN {{{
+    let    editing_note_index  = get_editing_note_index();
+    if(   (editing_note_index >= 0    )
+       && (editing_note_index == index)
+      ) {
         // CLEAR INPUT
         VINPUT.reset_input(caller);
+        sync_editing_note_index(-1, "CANCEL CURRENT EDIT");
 
         // DISMISS CURRENT EDIT
-        if(index == editing_note_index)
-            return;
+        return;
     }
     //}}}
-    // ACTIVATE NEW EDIT [index] ● formerly *note_save_BUTTON* ATTRIBUTES {{{
-    set_editing_note_index( index );
+
+    //┌───────────────────────────────────────────────────────────────────────────┐
+    //│ VINPUT SETTER WILL USE [EDITING_NOTE_INDEX] AS AN AUTO_SAVE_NOTE TEMPLATE
+    //│ TICKER MAY USE THIS: FIXME in is_input_same_as_original
+    //└───────────────────────────────────────────────────────────────────────────┘
+    if(text && (index >= 0))
+    {
+        VINPUT.value = text;
+        set_editing_note_index(index, cntrl_state);
+    }
+    //┌───────────────────────────────────────────────────────────────────────────┐
+    //│ DEFAULT TO CURRENTLY EDITED INDEX
+    //└───────────────────────────────────────────────────────────────────────────┘
+    else {
+        if( index < 0)
+            index = editing_note_index;
+
+        if( index >= 0)
+            edit_input_index( { index } );
+        else
+            BUS.emit(VINPUT_SYNC_N_ARRAY_INDEX, { nArray: N_ARRAY.get_nArray() });
+    }
+};
+//}}}
+//● edit_input_index {{{
+let edit_input_index = function(payload)
+{
+    let { index } = payload;
+// ⚠ log {{{
+let caller = "edit_input_index";
+if(tag_this) log(MODULE+caller+"%c index "+ index, LBB, lb0+lf2);
+//}}}
+    // SYNC EDITING NOTE AT `payload.index` {{{
+    sync_editing_note_index(index, "RESUME_EDITING_INDEX");
 
     //}}}
-    // CLEAR TEXTAREA EDIT PROMPT {{{
+    // SYNC INPUT `placeholder` {{{
     show_input_placeholder();
 
     //}}}
-    VINPUT.value = text;
     // CLEAR INPUT EDIT `auto_insert_prefix` STYLE {{{
     note_input_TA.classList.remove("auto_insert_prefix");
 
     //}}}
     // SET INPUT `checked` STYLE {{{
-    if( N_ARRAY.get_checked(index)) note_input_TA.classList.add   ("checked");
-    else                            note_input_TA.classList.remove("checked");
+    if( get_checked(index)) note_input_TA.classList.add   ("checked");
+    else                    note_input_TA.classList.remove("checked");
 
     //}}}
 };
 //}}}
-//● note_6_onclick_delete {{{
-let note_6_onclick_delete = function(e,index)
+//● note_6_onclick_delete ✓✓✓
+//● delete_nRow_at_index  {{{
+let delete_nRow_at_index = function(index)
 {
 // ⚠ log {{{
-let caller = "note_6_onclick_delete ";
-if(tag_this) log(MODULE+caller+"%c e.type ["+e.type+"]%c index ["+index+"]", LBB, lbB, lbB);
+let caller = "delete_nRow_at_index";
+if(tag_this) log(MODULE+caller+"%c index ["+index+"]", LBB, lbB);
 //}}}
-    // cancelBubble ● cancel container's click delegation {{{
-    e.cancelBubble = true;
-
-    //}}}
-    // CLEAR INPUT WHEN [deleting_edited_note] {{{
-    index =               parseInt(index);
-    let   deleting_edited_note    = (index == VIEW.get_editing_note_index());
-    let   deleting_AUTO_SAVE_note = (index == N_ARRAY.get_NOTES_count()-1) && N_ARRAY.is_last_note_AUTO_SAVE();
-    if(   deleting_edited_note
-       || deleting_AUTO_SAVE_note
-      )
+    // CLEAR VIEW INPUT WHEN DELETING EDITED NOTE {{{
+    index                   = parseInt(        index );
+    let editing_note_index  = get_editing_note_index();
+    if( editing_note_index == index);
         VINPUT.reset_input( caller );
 
     //}}}
-    // REMOVE NOTE ● add to the *nArray_trashed array* {{{
-    N_ARRAY.DELETE_nArray_index( index );
-    update_notes_trashed_BUTTON();
-    //}}}
-    // UPDATE SERVER STORAGE ● NOT WHEN deleting_AUTO_SAVE_note {{{
-    if(!deleting_AUTO_SAVE_note)
-    {
-        BUS.emit(N_FETCH_REQUEST_UPLOAD,"Note #"+(index+1)+" DELETED");
-    }
-    //}}}
-    // SYNC GUI  LAYOUT{{{
-    layout_notes({ nArray: N_ARRAY.get_nArray(), standout_index: index, _caller: caller });
+    // DELETE VIEW NOTES TABLE ROW {{{
+    let deleted_row = notes_TABLE.querySelectorAll("TR")[index];
+    deleted_row.parentElement.removeChild( deleted_row );
 
     //}}}
-    // WHILE EDITING ANOTHER NOTE ➔ ADJUST STANDOUT ● f( deleted note table row position ) {{{
-    let editing_note_index  = VIEW.get_editing_note_index();
-    if( editing_note_index >= 0)
-    {
-        if(index < editing_note_index)
-            VIEW.set_editing_note_index(editing_note_index -1 );
-        else
-            VIEW.set_editing_note_index(editing_note_index    );
+    // RESYNC ".note_num" column ● @see layout_get_TD_note_index
+    let note_num = 0;
+    notes_TABLE.querySelectorAll(".note_num").forEach((div) => div.textContent = ++note_num); // one-based
+
+    // DELETE NOTE AND ADD IT TO TRASHED NOTES ARRAY {{{
+    update_notes_trashed_BUTTON({ reason: caller });
+
+    //}}}
+    // ADJUST EDITED NOTE INDEX WHILE EDITING {{{
+    if(         editing_note_index >= 0) {
+        if     (editing_note_index == index) sync_editing_note_index(                   -1, "EDITED INDEX DELETED");
+        else if(editing_note_index >  index) sync_editing_note_index(editing_note_index -1, "EDITED INDEX MOVEDUP");
+        else                                 sync_editing_note_index(editing_note_index   , "EDITED INDEX RESUMED");
     }
     //}}}
 };
@@ -1332,7 +1247,7 @@ if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
     // No trashed notes ● return {{{
     if(!N_ARRAY.get_nArray_trashed_length()) return;
     //}}}
-    // Show placeholder {{{
+    // SYNC INPUT `placeholder` {{{
     show_input_placeholder();
 
     //}}}
@@ -1340,8 +1255,11 @@ if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
     if( notes_trashed_BUTTON.textContent == PURGE_DELETED_NOTES_PROMPT)
     {
         VINPUT.value = "";
-        N_ARRAY.DELETE_nArray_trashed_index(-1);
-        update_notes_trashed_BUTTON();
+      //N_ARRAY.delete_nArray_trashed_at_index(-1);
+        BUS.emit( N_ARRAY_EMPTY_TRASH );
+      //update_notes_trashed_BUTTON({ reason: caller });
+      //// SELF-POST UPDATE
+      //BUS.emit(CNTRL_UPDATE_TRASH, { reason: caller });
     }
     //}}}
     // 2/2 DISPLAY DELETED NOTE AS A BUFFER TO IMPORT {{{
@@ -1354,121 +1272,189 @@ if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
 };
 //}}}
 //}}}
-// 🔵 NOTE SAVE {{{
-// save_note_auto {{{*/
-let save_note_auto_result_cache = "";
-let save_note_auto = function(e={})
+// 🔵 NOTE EDIT {{{
+//  poll_input_text {{{*/
+// ⚠ log {{{
+let poll_result_cache = "";
+//}}}
+let poll_input_text = function()
 {
-//{{{
-let caller = "save_note_auto";
-//(log_this) log(MODULE+caller+"%c\n\t"+save_note_auto_result_cache.trim(), LBB,lb0);
+    //┌───────────────────────────────────────────────────────────────────────────┐
+    //│ LOOK FOR INPUT CHANGE WORTH SAVING
+    //└───────────────────────────────────────────────────────────────────────────┘
+// ⚠ log {{{
+let caller = "poll_input_text";
+//(log_this) log(MODULE+caller+"%c\n\t"+poll_result_cache.trim(), LBB,lb0);
 
-    let save_note_auto_result = "";
+    let poll_result = "";
 //}}}
 try {
-    // SAME AS ORIGINAL ● ...return {{{
-    let   text = note_input_TA.value.trim();
-    if(  !text
-       || is_input_auto_insert_prefix()
-       || is_input_same_as_original()
-      ) {
-        save_note_auto_result      += "\t🟤 NO TEXT-CHANGE TO SAVE\n";
-
-        if(note_save_BUTTON.style.pointerEvents ==  "none")
-            note_save_BUTTON.disabled   = false;    // full opacity for animation
-        else
-            note_save_BUTTON.disabled   =  true;    // dimmed while no animation
-
-        if(N_ARRAY.is_last_note_AUTO_SAVE())
-        {
-            save_note_auto_result  +=  "\t🔴 AUTO-SAVE-NOTE DELETED\n";
-            let nArray = N_ARRAY.get_nArray();
-            note_6_onclick_delete(e, nArray.length-1);
-
-            js_ticker.changeInterval( AUTO_SAVE_IDLE_INTERVAL_MS );
-            note_input_TA.classList.remove("edit");
-            save_note_auto_result  +=  "\t🟢 TICKER SET TO IDLE-INTERVAL: "+ AUTO_SAVE_IDLE_INTERVAL_MS+"ms\n";
-        }
-        return;
-    }
-    //}}}
-    /* NO INPUT TEXT ● ...return {{{*/
-    if( !text ) {
-        save_note_auto_result   = "\t⚫ NO INPUT TEXT\n";
-
-        return;
-    }
-    /*}}}*/
-    // SOME INPUT MODS              ● *note_save_BUTTON*  enabled {{{
-    else {
-        save_note_auto_result       = "\t🟣 SAVE NOTE BUTTON ENABLED\n";
-
-        note_save_BUTTON.disabled   = false;
-    }
-    //}}}
-    // SAME AS LAST SAVED {{{
-    if( is_input_same_as_last_AUTO_SAVE() )
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ 1/2 NO TEXT CHANGE   ● ...return
+    //└────────────────────────────────────────────────────────────────────────┘
+    let          text = note_input_TA.value.trim();
+    let no_input_text =                         !text ? "\t❌    NO INPUT TEXT\n" : "";
+    let auto_num_text = is_input_auto_insert_prefix() ? "\t🟤  AUTO NUM PREFIX\n" : "";
+    let original_text = is_input_same_as_original  () ? "\t⚫ SAME AS ORIGINAL\n" : "";
+    let no_change     = no_input_text
+        ||              auto_num_text
+        ||              original_text;
+    if( no_change )
     {
-        save_note_auto_result =  "\t🟢 AUTO-SAVE-NOTE SAME AS INPUT\n";
+        poll_result = no_change;
+
+        if( poll_stop_editing({ reason: poll_result , text }) )
+            poll_result     += "\t🟢 TICKER SET TO IDLE-INTERVAL: "+ TICKER_IDLE_INTERVAL_MS+"ms\n";
+
         return;
     }
-    //}}}
-    // CHANGED ● ADDING AUTO_SAVE NOTE {{{
-    let nArray = N_ARRAY.get_nArray();
-    let index;
-    if( N_ARRAY.is_last_note_AUTO_SAVE() )
-    {
-        index = nArray.length-1;
-    }
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ 2/3 SOME TEXT CHANGE ● ...enable `note_save_BUTTON`
+    //└────────────────────────────────────────────────────────────────────────┘
     else {
-        index = nArray.length;
-    }
-    if( index >= 0) {
-        save_note_auto_result =  "\t🟡 AUTO-SAVE-NOTE #"+ index +" UPDATED\n";
+        note_save_BUTTON.disabled       = false;
 
-        text      = AUTO_SAVE_TAG + text;
-        if(index >= nArray.length) nArray.push({ text , timestamp: Date.now() });
-        else                       nArray[index].text = text;
-        layout_notes({ nArray, index, _caller: caller });
-
-        js_ticker.changeInterval( AUTO_SAVE_EDIT_INTERVAL_MS );
-        note_input_TA.classList.add("edit");
-        save_note_auto_result +=  "\t🟠 TICKER SET TO EDIT-INTERVAL: "+ AUTO_SAVE_EDIT_INTERVAL_MS+"ms\n";
+        poll_result          = "\t🟣 SAVE NOTE BUTTON ENABLED\n";
     }
-    //}}}
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ ... SOME TEXT CHANGE ● ...enter EDITING input mode
+    //└────────────────────────────────────────────────────────────────────────┘
+    if( poll_start_editing({ reason: poll_result , text }) )
+        poll_result     +=  "\t🟠 TICKER SET TO EDIT-INTERVAL: "+ TICKER_EDIT_INTERVAL_MS+"ms\n";
+
 } catch(ex) { console.warn(caller+" Exception:\n"+ ex);
 } finally   {
-// ⚠  {{{
-    if( save_note_auto_result_cache != save_note_auto_result)
+// ⚠ log {{{
+    if( poll_result != poll_result_cache)
     {
-//(tag_this) log("%c\t"+ save_note_auto_result.trim()               , lb0);
-if(tag_this) log(MODULE+caller+"%c\n\t"+save_note_auto_result_cache.trim(), LBB,lb0);
-
-        save_note_auto_result_cache = save_note_auto_result;
+if(tag_this) log(MODULE+caller+"%c"+      poll_result.trim(), LBB, LBB+lf8);
+        poll_result_cache    = poll_result;
     }
 //}}}
 }
 };
 /*}}}*/
-/*_ set_editing_note_index {{{*/
-//{{{
-const EDITING_NOTE_NUM     = "editingNoteNum";    // CSS selector: [data-editing-note-num]
-const BULLET_ECC_NUM       = "bulletEccNum"  ;    // CSS selector: [data-bullet-ecc-num]
+/*_ poll_start_editing {{{*/
+let poll_start_editing = function(payload)
+{
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ START EDITING   ● SET TICKER TO EDIT-INTERVAL
+    //└────────────────────────────────────────────────────────────────────────┘
+    let { reason , text } = payload;
+    if( note_input_TA.classList.contains("edit") ) return false;
+// ⚠ log {{{
+let caller = "poll_start_editing";
+if(tag_this) log(MODULE+caller+"%c"+reason.trim()+"%c"+ellipsis(text,32)
+                 ,LBB+lf5      ,LBB+lf3           ,lb0+lf4              );
+//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
 //}}}
-let set_editing_note_index = function(index)
+    note_input_TA.classList.add         ("edit");
+
+    js_ticker.changeInterval( TICKER_EDIT_INTERVAL_MS );
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ SYNC *VINPUT CONTENT* == *EXISTING NOTE TEXT*
+    //└────────────────────────────────────────────────────────────────────────┘
+    BUS.emit(VINPUT_SYNC_N_ARRAY_INDEX, { nArray: N_ARRAY.get_nArray() });
+
+    return true;
+};
+/*}}}*/
+/*_ poll_stop_editing {{{*/
+let poll_stop_editing = function(payload)
+{
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ STOP EDITING    ● SET TICKER TO IDLE-INTERVAL
+    //└────────────────────────────────────────────────────────────────────────┘
+    let { reason , text } = payload;
+    if(!note_input_TA.classList.contains("edit") ) return false;
+// ⚠ log {{{
+let caller = "poll_stop_editing";
+if(tag_this) log(MODULE+caller+"%c"+reason.trim()+"%c"+ellipsis(text,32)
+                 ,LBB+lf8      ,LBB+lf3           ,lb0+lf4              );
+//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+//}}}
+    if( note_input_TA.classList.contains("edit") )
+    {
+        note_input_TA.classList.remove  ("edit");
+
+        js_ticker.changeInterval( TICKER_IDLE_INTERVAL_MS );
+    }
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ NO TEXT         ➔ NOT UPDATING ANYTHING ➔ SWITCH TO ADDING A NEW NOTE
+    //└────────────────────────────────────────────────────────────────────────┘
+    if(!text)
+        sync_editing_note_index(-1, "INPUT CLEARED");
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ SAVE BUTTON STYLE
+    //│                 ● DIMMED while  no animation
+    //│                 ● FULL OPACITY for animation
+    //└────────────────────────────────────────────────────────────────────────┘
+    note_save_BUTTON.disabled
+        = (note_save_BUTTON.style.pointerEvents !=  "none");
+
+    return true;
+};
+/*}}}*/
+//{{{
+const ADD_NOTE_LABEL = "Add Note #";
+//}}}
+/*_ sync_editing_note_index {{{*/
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ ✅ **Single source of truth** for `editingNoteIndex`
+//│ ➔ `note_save_BUTTON` is where the **GUI MESSAGE IS DISPLAYED**
+//└────────────────────────────────────────────────────────────────────────────┘
+//{{{
+const EDITING_NOTE_INDEX   = "editingNoteIndex"; // CSS selector: [data-editing-note-index]
+const BULLET_ECC_NUM       = "bulletEccNum"    ; // CSS selector: [data-bullet-ecc-num    ]
+//}}}
+let sync_editing_note_index = function(index, reason)
 {
 // ⚠ log {{{
-let caller = "set_editing_note_index( "+index+" )";
-if(tag_this) log(MODULE+caller, LBB);
+let caller = "sync_editing_note_index";
+    index = parseInt( index );
 //}}}
-    // 1/2 - SET *note_save_BUTTON.dataset* *EDITING_NOTE_NUM* {{{
-    index      = parseInt( index );
-    if( index >= 0)
-    {
-      //note_save_BUTTON.textContent    = "Update Note #"+   (index + 1)      ;
-        set_el_label(note_save_BUTTON,    "Update Note #"+   (index + 1))     ;
-        note_save_BUTTON.dataset        [EDITING_NOTE_NUM] = (index + 1)      ;
-        note_save_BUTTON.dataset        [BULLET_ECC_NUM  ] = (index + 1) % 10 ;
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ VIEW STATE UPDATE REQUIRED  ● (index has changed)
+    //└────────────────────────────────────────────────────────────────────────┘
+    if(   (index >= 0                )
+       && (index <= get_notes_count())
+       && (note_save_BUTTON.dataset[EDITING_NOTE_INDEX] != index)
+      ) {
+        set_editing_note_index(index, reason);
+        return;
+    }
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ VIEW STATE CLEANUP REQUIRED ● (current index canceled)
+    //└────────────────────────────────────────────────────────────────────────┘
+    if(   (index <  0)
+       && (    note_save_BUTTON.dataset[EDITING_NOTE_INDEX]
+           || !note_save_BUTTON.textContent.startsWith( ADD_NOTE_LABEL )
+          )
+      ) {
+        clr_editing_note_index(index, reason);
+        return;
+    }
+    else {
+if(tag_this) log(MODULE+caller+"( "+index+" )\t%c"+reason, LBB, lbB+lf8);
+    }
+};
+/*}}}*/
+/*_ set_editing_note_index ● 1/2 - (index >= 0) ● SET *note_save_BUTTON.dataset* *EDITING_NOTE_INDEX* {{{*/
+let set_editing_note_index = function(index, reason)
+{
+// ⚠ log {{{
+let caller = "set_editing_note_index";
+if(tag_this) log(MODULE+caller+"( "+index+" )\t%c"+reason, LBB, lbB+lf4);
+//}}}
+
+      //note_save_BUTTON.textContent    = "Update Note #"+ (index + 1)      ;
+        set_el_label(note_save_BUTTON,    "Update Note #"+ (index + 1))     ;
+        note_save_BUTTON.dataset[BULLET_ECC_NUM    ]     = (index + 1) % 10 ; // one-based
+        note_save_BUTTON.dataset[EDITING_NOTE_INDEX]     =  index           ;
+        note_save_BUTTON.title  =     (tag_this ? "index=["+index+"]"  : "");
 
         // MARK PREVIOUS EDITED NOTE
         notes_TABLE.querySelectorAll(".editing").forEach((el) => {
@@ -1477,29 +1463,37 @@ if(tag_this) log(MODULE+caller, LBB);
         });
 
         // SELECTED STATE2_EDITING NOTE
-        notes_TABLE.firstElementChild.children[index].classList.add("editing");
-    }
-    //}}}
-    // 2/2 - DEL *note_save_BUTTON.dataset* *EDITING_NOTE_NUM* {{{
-    else {
-        // STATE2_EDITING NOTE LIST ITEM DONE
+        let row = notes_TABLE.firstElementChild.children[index] ;
+        if(!row ) debugger;
+            row.classList.add("editing");
+
+        standout_note_at_index( index );
+};
+/*}}}*/
+/*_ clr_editing_note_index ● 2/2 - (index < 0 ) ● DEL *note_save_BUTTON.dataset* *EDITING_NOTE_INDEX* {{{*/
+let clr_editing_note_index = function(index, reason)
+{
+// ⚠ log {{{
+let caller = "clr_editing_note_index";
+if(tag_this) log(MODULE+caller+"( "+index+" )\t%c"+reason, LBB, lbB+lf9);
+//}}}
+
+        // STATE2_EDITING ➔ RECENTLY EDITED NOTES
         notes_TABLE.querySelectorAll(".editing").forEach((el) => {
             el.classList.remove(      "editing");
             el.classList.add   (      "edited" );
         });
 
         // NEW LAST NOTE NUMBER
-        index = N_ARRAY.get_NOTES_count(); // POINT TO NEW NOTE INDEX
+        let note_num = get_notes_count()+1;
 
-        set_el_label(note_save_BUTTON,    "Add Note #"+      (index+1)     );
-delete  note_save_BUTTON.dataset        [EDITING_NOTE_NUM];
-        note_save_BUTTON.dataset        [BULLET_ECC_NUM  ] = (index+1) % 10 ;
-    }
-    //}}}
-    // STANDOUT LAST EDITED NOTE at *index* {{{
-    standout_note_at_index( index );
+        set_el_label(note_save_BUTTON,    ADD_NOTE_LABEL+(note_num)     );
+        note_save_BUTTON.dataset[BULLET_ECC_NUM    ]   = (note_num) % 10 ;
 
-    //}}}
+delete  note_save_BUTTON.dataset[EDITING_NOTE_INDEX];
+        note_save_BUTTON.title  =          (tag_this ? "index=[undefined]" : "");
+
+        standout_note_at_index( index );
 };
 /*}}}*/
 /*_ get_editing_note_index {{{*/
@@ -1510,11 +1504,11 @@ let get_editing_note_index = function()
 let caller = "get_editing_note_index";
 //}}}
     //┌────────────────────────────────────────────────────────────────────────┐
-    //│ RETURN *note_save_BUTTON.dataset* *EDITING_NOTE_NUM*
+    //│ RETURN *note_save_BUTTON.dataset* *EDITING_NOTE_INDEX*
     //└────────────────────────────────────────────────────────────────────────┘
     let index = -1;
-    let attr  = note_save_BUTTON.dataset[ EDITING_NOTE_NUM ];
-    if( attr ) index = parseInt(attr-1);
+    let attr  = note_save_BUTTON.dataset[ EDITING_NOTE_INDEX ];
+    if( attr  ) index = parseInt( attr );
 // ⚠ log {{{
 if(index != editing_note_index_cache)
 {
@@ -1527,31 +1521,54 @@ if(tag_this) log(MODULE+caller+"\t...return "+ index, LBB+lf5);
 /*}}}*/
 //}}}
 // 🟣 NOTE INPUT {{{
+/*_ input_check_empty_state {{{*/
+let input_check_empty_state = function(payload)
+{
+    let input_is_empty = !payload.input_value || is_input_auto_insert_prefix();
+// ⚠ log {{{
+let caller = "input_check_empty_state";
+if(tag_this) log(MODULE+caller+(input_is_empty ? "⚫ INPUT IS EMPTY":"🟢 INPUT IS NOT EMPTY"), LBB+lfX[input_is_empty ? 8:5]);
+//}}}
+
+    note_DETAILS.classList.toggle("empty", input_is_empty);
+};
+/*}}}*/
 /*_ is_input_same_as_original {{{*/
+//{{{
 let unsaved_input_evidence_cache;
+//}}}
 let is_input_same_as_original = function()
 {
 // ⚠ {{{
 let caller = "is_input_same_as_original";
-    let text  = note_input_TA.value.trim();
-    let index = get_editing_note_index();
-    let unsaved_input_evidence = "";
 //}}}
-    // NO: ● no original to compare to {{{
-    if( index < 0) {
-        unsaved_input_evidence = "NO ORIGINAL TO COMPARE TO";
+    let index = get_editing_note_index();
 
+    // TICKER MAY USE THIS: FIXME
+    if(index < 0)
+    {
+        let attr  = note_input_TA.dataset[ EDITING_NOTE_INDEX ];
+        if( attr  ) index = parseInt( attr );
+if(tag_this) log(MODULE+caller+"\t USING note_input_TA.dataset[EDITING_NOTE_INDEX]: index="+ index, LBB);
+    }
+
+    // NO: ● no original to compare to {{{
+    let unsaved_input_evidence = "";
+    if(   (index < 0)
+       || (index >= get_notes_count())
+      ) {
+        unsaved_input_evidence = "NO ORIGINAL TO COMPARE TO";
     }
     //}}}
-    // NO: ● note_input_TA text == note text {{{
+    // NO: ● note_input_TA.value == note.value {{{
+    let text  = note_input_TA.value.trim();
     if(!unsaved_input_evidence)
     {
-        let AUTO_SAVE_text = AUTO_SAVE_TAG + text;
+      //let nArray = N_ARRAY.get_nArray();
+      //if( nArray[index].text.trim() != text.trim())
 
-        let nArray = N_ARRAY.get_nArray();
-        if(   nArray[index].text.trim()
-              != AUTO_SAVE_text.substring(AUTO_SAVE_TAG.length).trim()
-          )
+        let content = get_notes_row_content( index );
+        if( content.trim() != text.trim())
             unsaved_input_evidence = "TEXT HAS CHANGED";
     }
     //}}}
@@ -1567,45 +1584,6 @@ if(tag_this) log(MODULE+caller+"\tSAVE_NOTE: ...return "+ (result ? "🟢 SAME A
 }
 //}}}
     return result;
-};
-/*}}}*/
-/*_ is_input_same_as_last_AUTO_SAVE {{{*/
-let AUTO_SAVE_change_evidence_cache;
-let is_input_same_as_last_AUTO_SAVE = function()
-{
-//{{{
-let caller = "is_input_same_as_last_AUTO_SAVE";
-
-    let text   = note_input_TA.value.trim();
-    let nArray = N_ARRAY.get_nArray();
-    let AUTO_SAVE_change_evidence = "";
-//}}}
-    // No auto-save note yet {{{
-    if(!nArray.length)
-    {
-        AUTO_SAVE_change_evidence = "NO SAVED NOTES";
-    }
-    //}}}
-    // note_input_TA text == auto-save-note text {{{
-    if(!AUTO_SAVE_change_evidence)
-    {
-        let AUTO_SAVE_text  = AUTO_SAVE_TAG + text;
-        if(nArray[nArray.length-1].text.trim() != AUTO_SAVE_text.trim())
-        AUTO_SAVE_change_evidence = "INPUT HAS CHANGED";
-    }
-    //}}}
-//{{{
-    let result
-        = (AUTO_SAVE_change_evidence == "");
-
-    if(AUTO_SAVE_change_evidence != AUTO_SAVE_change_evidence_cache)
-    {
-if(tag_this) log(MODULE+caller+ (result ? " ✅ AUTO_SAVE STORED" : " ❌ "+AUTO_SAVE_change_evidence), LBB);
-
-        AUTO_SAVE_change_evidence_cache = AUTO_SAVE_change_evidence;
-    }
-    return result;
-//}}}
 };
 /*}}}*/
 /*● is_input_auto_insert_prefix {{{*/
@@ -1644,6 +1622,8 @@ if(log_this) log(MODULE+caller+"\t🟢 input_focus_listener", LBB);
         VINPUT.value        = get_input_auto_insert_prefix();
         note_input_TA.select();
         note_input_TA.classList.add("auto_insert_prefix");
+
+        sync_editing_note_index(-1, "INPUT FOCUS");
     }
 };
 /*}}}*/
@@ -1659,9 +1639,8 @@ if(log_this) log(MODULE+caller, LBB);
     //└────────────────────────────────────────────────────────────────────────┘
     if( is_input_auto_insert_prefix() )
     {
-     // note_input_TA.value = "";
-     VINPUT.value = "";
-        save_note_auto();
+        VINPUT.value = "";
+        poll_input_text();
     }
 };
 /*}}}*/
@@ -1671,15 +1650,64 @@ let get_input_auto_insert_prefix = function()
     let nArray = N_ARRAY.get_nArray();
     let    num = nArray.length + 1;
 
-    if( N_ARRAY.is_last_note_AUTO_SAVE() )
-       num -= 1;
-
     return             num+".\t";
 };
 /*}}}*/
 //}}}
+// 🟡 NOTE UTIL
+/*_ get_notes_count {{{*/
+let get_notes_count = function()
+{
+    let    tr_array = notes_TABLE.querySelectorAll("TR");
+    let    tr_count = tr_array.length;
+    if(   (tr_count == 1)
+       && (tr_array[0].firstElementChild.classList.contains( NO_NOTES_YET_TD_CLASS ))
+      )
+        tr_count = 0;
+    return tr_count;
+};
+/*}}}*/
+/*_ get_notes_row_content {{{*/
+let get_notes_row_content = function(index)
+{
+    index    = parseInt( index );
+    if(index < 0)
+        return "";
+
+    let notes_rows
+        = notes_TABLE.querySelectorAll("TR");
+
+    if( notes_rows.length > index)
+        return notes_rows[  index].dataset.content;
+    else
+        return "";
+};
 //}}}
-// ⚠ PRIVATE {{{
+/*_ get_checked {{{*/
+let get_checked = function(index)
+{
+    index = parseInt(index);
+    if(              index < 0   ) return false;
+
+    let notes_rows = notes_TABLE.querySelectorAll("TR");
+    if(index >= notes_rows.length) return false;
+    else                           return notes_rows[index].classList.contains("checked");
+};
+//}}}
+/*_ is_last_note_index {{{*/
+let is_last_note_index = function(index)
+{
+    let notes_count
+        = get_notes_count();
+
+    return (      index >=  0       )
+        && (notes_count >   0       )
+        && (notes_count == (index+1))
+    ;
+};
+//}}}
+//}}}
+// 🟢 PRIVATE   ● button ● prompt {{{
 // const {{{
 const PLACEHOLDER_PROMPT_SHOW_TIME_MS =  5000;
 const PLACEHOLDER_REPORT_SHOW_TIME_MS = 10000;
@@ -1704,12 +1732,12 @@ let prompt_purge_deleted_notes_BUTTON = function()
 };
 //}}}
 /*_ update_notes_trashed_BUTTON {{{*/
-let update_notes_trashed_BUTTON = function()
+let update_notes_trashed_BUTTON = function(payload)
 {
     let nArray_trashed_length = N_ARRAY.get_nArray_trashed_length();
 // ⚠ log {{{
-let caller = "update_notes_trashed_BUTTON";
-if(tag_this) log(MODULE+caller+" nArray_trashed_length = "+nArray_trashed_length, LBB);
+let caller = "update_notes_trashed_BUTTON("+JSON.stringify(payload)+")";
+if(tag_this) log(MODULE+caller+"%c nArray_trashed_length = "+nArray_trashed_length, LBB, lbB+lf3);
 //}}}
 
     // [disabled]
@@ -1726,20 +1754,6 @@ if(tag_this) log(MODULE+caller+" nArray_trashed_length = "+nArray_trashed_length
     notes_trashed_BUTTON.title
         = N_ARRAY.get_nArray_trashed_buffer()
         . replace(/\n\n+/g,"\n");
-};
-//}}}
-/*_ delete_LAST_AUTO_SAVE {{{*/
-let delete_LAST_AUTO_SAVE = function()
-{
-// ⚠ log {{{
-let caller = "delete_LAST_AUTO_SAVE ";
-if(tag_this) log(MODULE+caller, LBB);
-//}}}
-    if( N_ARRAY.delete_LAST_AUTO_SAVE() )
-    {
-        // THEN UPDATE VIEW NOTES_TABLE
-        layout_notes({ nArray: N_ARRAY.get_nArray(), _caller: caller });
-    }
 };
 //}}}
 /*_ center_input_placeholder {{{*/
@@ -1764,7 +1778,7 @@ if(tag_this) log(MODULE+caller, LBB);
 };
 //}}}
 //}}}
-// ⚠ UTILITY //{{{
+// 🔵 UTILITY   ● escape ● clipboard ● label {{{
 /*● escapeHTML ● Sanitize text for HTML {{{*/
 let escapeHTML = function(text)
 {
@@ -1795,8 +1809,84 @@ let get_status_line = function()
     return document.querySelector("#status_line");
 };
 /*}}}*/
+/*_ set_el_label {{{*/
+// const {{{
+const GLOW_TIME_MS = 1000;
+const LABEL_QUEUE  = "labelQueue"; // ATTRIBUTE=[data-label-queue]
+
+let drain_label_timeout;
 //}}}
-// ⚠ PUBLIC {{{
+let set_el_label = function(el,label,duration_arg=0)
+{
+// ⚠ log {{{
+let caller = "set_el_label("+(el.id || el.tagName)+")";
+//}}}
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ DEBOUNCE
+    //└────────────────────────────────────────────────────────────────────────┘
+    if(label == el.textContent) return;
+    let q_array             = JSON.parse(el.dataset[LABEL_QUEUE] || "[]");
+    let found; q_array.forEach((q_item) => found ||= (q_item.text == label));
+    if( found ) return;
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ PUSH LATEST LABEL    ● AT QUEUE END
+    //└────────────────────────────────────────────────────────────────────────┘
+if(tag_this) log(MODULE+caller+" %c duration=["+duration_arg+"] %c label=["+label+"]", LBB,LBB+lf3,LBB+lf5);
+
+    q_array.push({ text: label , duration: duration_arg } );
+
+    el.dataset[LABEL_QUEUE] = JSON.stringify( q_array );
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ DRAIN OLDEST LABEL  ● FROM QUEUE HEAD
+    //└────────────────────────────────────────────────────────────────────────┘
+    if(!drain_label_timeout)
+        set_el_label_drain_handler(el);
+};
+/*}}}*/
+/*_ set_el_label_drain_handler {{{*/
+let set_el_label_drain_handler = function(el)
+{
+// ⚠ log {{{
+let caller = "set_el_label_drain_handler("+(el.id || el.tagName)+")";
+if(log_this) log(MODULE+caller, LBB);
+//}}}
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ One down...
+    //└────────────────────────────────────────────────────────────────────────┘
+    drain_label_timeout = null;
+    el.classList.remove("pending");
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ *q_array.length* to go...
+    //└────────────────────────────────────────────────────────────────────────┘
+    let q_array = JSON.parse(el.dataset[LABEL_QUEUE] || "[]");
+    if(!q_array.length ) return;
+
+    let { text, duration } = q_array.shift();
+
+    el.dataset[LABEL_QUEUE] = JSON.stringify( q_array );
+
+if(tag_this) log(MODULE+caller+": 🟤"+(duration ? "TRANSIENT("+duration+"ms)":"PERMANENT")+(q_array.length ? (" OF "+q_array.length+" LABELS"):" LAST LABEL")+"%c"+text, LBB,LBB);
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ SET LABEL TEXT AND STYLE
+    //└────────────────────────────────────────────────────────────────────────┘
+    el.textContent = text;
+    el.classList.toggle("pending", !!duration);
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ SCHEDULE NEXT AFTER TRANSIENT GLOW DURATION
+    //└────────────────────────────────────────────────────────────────────────┘
+    if(duration || q_array.length)
+        drain_label_timeout = setTimeout(set_el_label_drain_handler, duration, el);
+
+};
+/*}}}*/
+//}}}
+// ⚠  PUBLIC {{{
 return { name: "VIEW"
 , onclick_SAVE
 
@@ -1805,71 +1895,48 @@ return { name: "VIEW"
 , note_3_onclick_select
 , note_4_onclick_check
 , note_5_onclick_edit_text_index
-, note_6_onclick_delete
+, delete_nRow_at_index
 , note_7_onclick_purge
 
 , show_input_placeholder
 
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    onload             // MVC MIGRATION
-    //│  CNTRL.onload
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    note_scrollIntoView
-    //│  js_VIEW.standout_note_at_index
-    //│  js_VINPUT.input_load
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
+    // VINPUT direct call ● consider calling CONTROLER and use BUS messaging
+  //, poll_start_editing
+  //, poll_stop_editing
+
+    ,    copy_to_clipboard
+    ,    get_editing_note_index
+    ,    is_input_auto_insert_prefix
     ,    narrower           // exposed for onclick
-    ,    tunesize           // exposed for onclick
-    ,    wider              // exposed for onclick
-    ,    tune_status        // exposed for onclick
-    //│  BUTTON onclick
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
+    ,    note_scrollIntoView
+    ,    onload             // MVC MIGRATION
+    ,    sync_editing_note_index
     ,    tail_status        // NOT USED FIXME (args?...)
     ,    tics_status        // NOT USED FIXME (count BULLETS)
-  //,    show_status
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    set_editing_note_index
-    //│  TODO
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    get_editing_note_index
-    //│  TODO
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    is_input_auto_insert_prefix
-    //│  js_VINPUT.input_listener
-    //│  js_VINPUT.input_check_empty_state
-    //│  js_VINPUT.input_save
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    AUTO_SAVE_EDIT_INTERVAL_MS
-    //│  js_VINPUT.input_listener
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    AUTO_SAVE_IDLE_INTERVAL_MS
-    //│  js_VINPUT.reset_input
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    AUTO_SAVE_TAG
-    //│  N_ARRAY.is_last_note_AUTO_SAVE
-    //│  VIEW.layout_get_note_class
-    //│  VIEW.layout_get_note_content
-    //│  note_4_onclick_check
-    //│  note_6_onclick_delete
-    //└────────────────────────────────────────────────────────────────────────┘
-    //┌────────────────────────────────────────────────────────────────────────┐
-    ,    copy_to_clipboard
-    //│  note_3_onclick_export
-    //└────────────────────────────────────────────────────────────────────────┘
+    ,    tune_status        // exposed for onclick
+    ,    tunesize           // exposed for onclick
+    ,    wider              // exposed for onclick
 
-    , PLACEHOLDER_CREATE_PROMPT
-    , PLACEHOLDER_IMPORT_PROMPT
-    , PLACEHOLDER_EXPORT_REPORT
-    , PLACEHOLDER_IMPORT_REPORT
+    ,    PLACEHOLDER_CREATE_PROMPT
+    ,    PLACEHOLDER_EXPORT_REPORT
+    ,    PLACEHOLDER_IMPORT_PROMPT
+    ,    PLACEHOLDER_IMPORT_REPORT
+    ,    TICKER_EDIT_INTERVAL_MS
+    ,    TICKER_IDLE_INTERVAL_MS
+
+    // DEBUG
+    , edit_input_index
+    , get_checked
+    , get_notes_count
+    , input_check_empty_state
+    , is_last_note_index
+    , poll_input_text
+    , render_state
+    , standout_note_at_index
+    , update_notes_trashed_BUTTON
+
+    , clr_editing_note_index
+    , set_editing_note_index
 
 };
 //}}}
