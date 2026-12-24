@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_CNTRL.js        ● $APROJECTS/LANServer/SERVER     ● _TAG (261223:14h:41)
+//│ js_CNTRL.js        ● $APROJECTS/LANServer/SERVER     ● _TAG (261224:23h:24)
 //└────────────────────────────────────────────────────────────────────────────┘
 /*{{{ DOC ● Leo AI
 //┌────────────────────────────────────────────────────────────────────────────┐
@@ -90,216 +90,6 @@ const {       STATE1_IDLE
       } = BUS.STATES;
 
 //}}}
-// 🟤 SM TRANSITION {{{
-//    SM_STATE1_IDLE {{{
-const SM_STATE1_IDLE    = {
-//  CNTRL_SELECT_NOTE    ➔ [  STATE2_EDITING  ] {{{
-   [CNTRL_SELECT_NOTE]:        (payload) => {
-        changeState(CNTRL_SELECT_NOTE,          STATE2_EDITING  ,               payload);
-
-    },
-//}}}
-//   CNTRL_SAVE_NOTE     ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
-    [CNTRL_SAVE_NOTE]:   async (payload) => {
-
-        changeState(CNTRL_SAVE_NOTE, STATE3_SAVING);
-        let savedNote = await MODEL.save( payload );
-
-        changeState(CNTRL_SAVE_NOTE, STATE1_IDLE, savedNote);
-    },
-    //}}}
-//   CNTRL_DELETE_NOTE   ➔ [  STATE4_DELETING ] ➔ await ➔ [STATE1_IDLE] {{{
-    [CNTRL_DELETE_NOTE]: async (payload) => {
-
-        changeState(CNTRL_DELETE_NOTE, STATE4_DELETING, payload);
-        await MODEL.remove( payload );
-
-        changeState(CNTRL_DELETE_NOTE, STATE1_IDLE);
-    }
-    //}}}
-};
-//}}}
-//    SM_STATE2_EDITING {{{
-const SM_STATE2_EDITING = {
-//   CNTRL_SELECT_NOTE   --------------------------➔ [STATE2_EDITING] ... possibly same or other notes_table entry {{{
-    [CNTRL_SELECT_NOTE]:       (payload) => {
-
-        changeState(CNTRL_SELECT_NOTE, STATE2_EDITING, payload);
-
-    },
-    //}}}
-//   CNTRL_SAVE_NOTE     ➔ [await STATE3_SAVING]   ➔ [STATE2_EDITING] {{{
-    [CNTRL_SAVE_NOTE]:   async (payload) => {
-
-        changeState(CNTRL_SAVE_NOTE, STATE3_SAVING, payload);
-        await MODEL.save( payload );
-
-        payload = { id: -1 , content: "" , msg: "NOTE SAVED: RESUME EDITING" };
-        changeState(CNTRL_SAVE_NOTE  , STATE2_EDITING, payload);
-    },
-    //}}}
-//   CNTRL_DELETE_NOTE   ➔ [await STATE4_DELETING] ➔ [STATE2_EDITING] {{{
-    [CNTRL_DELETE_NOTE]: async (payload) => {
-
-        changeState(CNTRL_DELETE_NOTE, STATE4_DELETING, payload);
-        await MODEL.remove( payload );
-
-        payload = { id: -1 , content: "" , msg: "NOTE DELETED: RESUME EDITING" };
-        changeState(CNTRL_DELETE_NOTE, STATE2_EDITING , payload);
-    }
-    //}}}
-};
-//}}}
-//    SM_STATE3_SAVING {{{
-//    SM_STATE3_SAVING() ➔ [LOCK EVENT TRANSITION] {{{
-const SM_STATE3_SAVING = () => {
-// ⚠ {{{
-let caller = "SM_STATE3_SAVING";
-if(tag_this) log(MODULE+caller, LBB);
-//}}}
-    // Lock actions during network/persistence calls
-};
-//}}}
-//}}}
-//    SM_STATE4_DELETING {{{
-//    SM_STATE4_DELETING()➔[LOCK EVENT TRANSITION] {{{
-const SM_STATE4_DELETING = () => {
-// ⚠ {{{
-let caller = "SM_STATE4_DELETING";
-if(tag_this) log(MODULE+caller, LBB);
-//}}}
-    // Lock actions during network/persistence calls
-};
-//}}}
-//}}}
-//    SM_STATES {{{
-//    SM_STATES {{{
-const SM_STATES
-    = {   STATE1_IDLE    :    SM_STATE1_IDLE      // CNTRL_SELECT_NOTE CNTRL_SAVE_NOTE CNTRL_DELETE_NOTE
-        , STATE2_EDITING :    SM_STATE2_EDITING   // CNTRL_SELECT_NOTE CNTRL_SAVE_NOTE CNTRL_DELETE_NOTE
-        , STATE3_SAVING  :    SM_STATE3_SAVING    // ❌ no supported action
-        , STATE4_DELETING:    SM_STATE4_DELETING  // ❌ no supported action
-    };
-
-let crnt_state_key  = STATE1_IDLE;
-
-let get_state_num = function(state)
-{
-    return 1+ Object.keys  ( SM_STATES ).indexOf( state ); // return 0 when not found
-};
-
-let get_action_num = function(action)
-{
-    return 1+ Object.keys  (BUS.EVENTS).indexOf( action ); // return 0 when not found
-};
-//}}}
-//}}}
-//● transition  ● CURRENT STATE ➔ ACTION ➔ RESULTING STATE {{{
-//┌────────────────────────────────────────────────────────────────────────┐
-//│ INTENT TO TRIGGER A TRANSITION BASED ON A USER ACTION
-//│ @param {string} actionName
-//│ @param    {any} payload
-//└────────────────────────────────────────────────────────────────────────┘
-
-//t transition = function(actionName, payload)
-let transition = function(            payload)
-{
-    let actionName    = payload.actionName;
-    let stateRules    = SM_STATES [ crnt_state_key ];
-    let actionHandler = stateRules[ actionName    ];
-//{{{
-let caller = "transition";
-if(log_this) log(MODULE+   caller+": %c FROM: "+           crnt_state_key +"%c ON: "+js_log.stringify(actionName)
-                 ,LBB               ,lbB+lbX[get_state_num(crnt_state_key)],lbB);
-//(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-if(log_this) {
-    log("%c● called_by.:\t%c" + get_src_link()                                                           , lf3,lb0);
-    log("%c● actionName:\t%c["+ actionName                        +"]"                                   , lf3,lb1);
-    log("%c● payload...:\t%c["+ ellipsis(JSON.stringify(payload)) +"]"                                   , lf3,lb3);
-    log("%c"+("                 crnt_state_key"    ).padStart(32) +"%c"+             crnt_state_key        , lf3,lb8);
-    log("%c"+(" STATE_TRANS["+  crnt_state_key +"]").padStart(32) +"%c"+ SM_STATES [ crnt_state_key ]?.name, lf3,lb8);
-    log("%c"+("  stateRules["+  actionName    +"]").padStart(32) +"%c"+ stateRules[ actionName    ]?.name, lf3,lb8);
-    log("%c"+("                 actionHandler"    ).padStart(32) +"%c"+             actionHandler  ?.name, lf3,lb8);
-}
-//}}}
-
-    if(typeof actionHandler === "function")
-    {
-        actionHandler( payload );
-    }
-    else {
-if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-        log(`%c Action "${actionName}" is invalid in state "${crnt_state_key}".`, lbB+lb2);
-    }
-};
-//}}}
-//● changeState ● NEW STATE + PAYLOAD {{{
-//┌────────────────────────────────────────────────────────────────────────────┐
-//│ HELPER TO SAFELY TRANSITION AND NOTIFY SUBSCRIBERS
-//└────────────────────────────────────────────────────────────────────────────┘
-let changeState = function(actionName, newState, payload = {}) {
-// ⚠ {{{
-let caller = "CNTRL.changeState";
-if(log_this) log(MODULE+caller+"%c from "+crnt_state_key+"%c to "+newState, LBB, lbB+lbX[get_state_num(crnt_state_key)], lbB+lbX[get_state_num(newState)]);
-if(log_this) {
-    log("%c● called_by....:\t%c" + get_src_link()                        , lf3,lb0);
-    log("%c● crnt_state_key:\t%c["+ crnt_state_key                     +"]", lf3,lb1);
-    log("%c● payload......:\t%c["+ ellipsis(JSON.stringify(payload)) +"]", lf3,lb3);
-    log("%c● newState.....:\t%c["+ newState                          +"]", lb3,lb2);
-}
-//}}}
-    crnt_state_key = newState;
-
-    // CONTROLER DIRECT BINDINGS (replaced by BUS messaging)
-//  listeners.forEach((listener) => listener( crnt_state_key , payload) );
-
-    //┌────────────────────────────────────────────────────────────────────────┐
-    //│ If **ALL LISTENERS of CNTRL_STATE_CHANGED**
-    //│ are guarantied not to be using **BUS.emit.on()** notifications,
-    //│ *js_CNTLR* can use **BUS.on_OOB** to **bypass**
-    //│ *guarded pending process* for *REAL-TIME STATE RENDERING*.
-    //└────────────────────────────────────────────────────────────────────────┘
-
-    BUS.emit_OOB(CNTRL_STATE_CHANGED, { cntrl_state: crnt_state_key , ...payload } , caller);   // BUS STATE-CHANGE LISTENERS
-if(tag_this) changeStateLog(crnt_state_key, actionName,   payload);
-};
-//}}}
-/*_ changeStateLog {{{*/
-let changeStateLog = function(state, action, payload)
-{
-    let state_num  = get_state_num ( state  );
-
-    let action_num = get_action_num( action );
-
-    let id
-        = (typeof payload == "object")
-        ? (       payload.id || payload.index)
-        :         payload.toString()
-    ;
-    action = (action+(id ? " [id "+id+"]" : "")).padEnd(32);
-
-if(tag_this) {
-    log(MODULE+" "+"%c"+b_X[(action_num % 10)]+" "+action+"%c"+b_X[state_num]+" "+state
-        , LBB      ,lbB                                   ,lbB                         );
-//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
-}
-
-if(log_this)
-    log("%c● payload.....:\t%c["+ ellipsis(JSON.stringify(payload)) +"]", lf3,lb1);
-};
-/*}}}*/
-//}}}
-/* 🔴 BOOTSTRAP ORDER SEQUENCE {{{
- | ONLOAD ORDER       | RESHAPING THE DOM         |
- |--------------------|---------------------------|
- |1 ◯  **CNTRL**      | ONLOAD ORDER              |
- |2 🟤 **VBOX**       | *TEXT*      to *BOX*      |
- |3 🔴 **js_LINK**    | *URL*       to *HTML*     |
- |4 🟠 **VFOLD**      | open-close   DETAILS      |
- |4 🟡 **VIEW**       | GUI-EVENTS   CNTRL-EVENT  |
- |5 🟢 **N_ARRAY**    | *MODEL* DATA       SOURCE |
- |6 🟣 **MODEL**      | *MODEL* STORAGE  FETCHING |
-}}}*/
 // 🟠 LOAD  ● onDOMContentLoaded {{{
 /*● onDOMContentLoaded {{{*/
 let onDOMContentLoaded = function(e)
@@ -378,13 +168,210 @@ if(tag_this || BUS.tag_this) log(MODULE+caller+" 🚀", LBB);
 };
 /*}}}*/
 //}}}
+// 🟤 SM TRANSITION {{{
+//    SM_STATE1_IDLE {{{
+const SM_STATE1_IDLE    = {
+//  CNTRL_SELECT_NOTE    ➔ [  STATE2_EDITING  ] {{{
+   [CNTRL_SELECT_NOTE]:        (payload) => {
+        changeState(CNTRL_SELECT_NOTE,          STATE2_EDITING  ,               payload);
+
+    },
+//}}}
+//   CNTRL_SAVE_NOTE     ➔ [  STATE3_SAVING   ] ➔ await ➔ [STATE1_IDLE] {{{
+    [CNTRL_SAVE_NOTE]:   async (payload) => {
+
+        changeState(CNTRL_SAVE_NOTE, STATE3_SAVING);
+        let savedNote  = await MODEL.save( payload );
+
+        changeState(CNTRL_SAVE_NOTE, STATE1_IDLE, savedNote);
+    },
+    //}}}
+//   CNTRL_DELETE_NOTE   ➔ [  STATE4_DELETING ] ➔ await ➔ [STATE1_IDLE] {{{
+    [CNTRL_DELETE_NOTE]: async (payload) => {
+
+        changeState(CNTRL_DELETE_NOTE, STATE4_DELETING, payload);
+        await MODEL.remove( payload );
+
+        changeState(CNTRL_DELETE_NOTE, STATE1_IDLE);
+    }
+    //}}}
+};
+//}}}
+//    SM_STATE2_EDITING {{{
+const SM_STATE2_EDITING = {
+//   CNTRL_SELECT_NOTE   --------------------------➔ [STATE2_EDITING] ... possibly same or other notes_table entry {{{
+    [CNTRL_SELECT_NOTE]:       (payload) => {
+
+        changeState(CNTRL_SELECT_NOTE, STATE2_EDITING, payload);
+
+    },
+    //}}}
+//   CNTRL_SAVE_NOTE     ➔ [await STATE3_SAVING]   ➔ [STATE2_EDITING] {{{
+    [CNTRL_SAVE_NOTE]:   async (payload) => {
+
+        changeState(CNTRL_SAVE_NOTE, STATE3_SAVING, payload);
+                         await MODEL.save( payload );
+
+        payload = { index: -1 , content: "" , msg: "NOTE SAVED: RESUME EDITING" };
+        changeState(CNTRL_SAVE_NOTE  , STATE2_EDITING, payload);
+    },
+    //}}}
+//   CNTRL_DELETE_NOTE   ➔ [await STATE4_DELETING] ➔ [STATE2_EDITING] {{{
+    [CNTRL_DELETE_NOTE]: async (payload) => {
+
+        changeState(CNTRL_DELETE_NOTE, STATE4_DELETING, payload);
+        await MODEL.remove( payload );
+
+        payload = { index: -1 , content: "" , msg: "NOTE DELETED: RESUME EDITING" };
+        changeState(CNTRL_DELETE_NOTE, STATE2_EDITING , payload);
+    }
+    //}}}
+};
+//}}}
+//    SM_STATE3_SAVING {{{
+//    SM_STATE3_SAVING() ➔ [LOCK EVENT TRANSITION] {{{
+const SM_STATE3_SAVING = () => {
+// ⚠ {{{
+let caller = "SM_STATE3_SAVING";
+if(tag_this) log(MODULE+caller, LBB);
+//}}}
+    // Lock actions during network/persistence calls
+};
+//}}}
+//}}}
+//    SM_STATE4_DELETING {{{
+//    SM_STATE4_DELETING()➔[LOCK EVENT TRANSITION] {{{
+const SM_STATE4_DELETING = () => {
+// ⚠ {{{
+let caller = "SM_STATE4_DELETING";
+if(tag_this) log(MODULE+caller, LBB);
+//}}}
+    // Lock actions during network/persistence calls
+};
+//}}}
+//}}}
+//    SM_STATES {{{
+//    SM_STATES {{{
+const SM_STATES
+    = {   STATE1_IDLE    :    SM_STATE1_IDLE      // CNTRL_SELECT_NOTE CNTRL_SAVE_NOTE CNTRL_DELETE_NOTE
+        , STATE2_EDITING :    SM_STATE2_EDITING   // CNTRL_SELECT_NOTE CNTRL_SAVE_NOTE CNTRL_DELETE_NOTE
+        , STATE3_SAVING  :    SM_STATE3_SAVING    // ❌ no supported action
+        , STATE4_DELETING:    SM_STATE4_DELETING  // ❌ no supported action
+    };
+
+let crnt_state_key  = STATE1_IDLE;
+
+let get_state_num = function(state)
+{
+    return 1+ Object.keys  ( SM_STATES ).indexOf( state ); // return 0 when not found
+};
+
+let get_action_num = function(action)
+{
+    return 1+ Object.keys  (BUS.EVENTS).indexOf( action ); // return 0 when not found
+};
+//}}}
+//}}}
+//● transition  ● CURRENT STATE ➔ ACTION ➔ RESULTING STATE {{{
+//┌────────────────────────────────────────────────────────────────────────┐
+//│ INTENT TO TRIGGER A TRANSITION BASED ON A USER ACTION
+//│ @param {string} actionName
+//│ @param    {any} payload
+//└────────────────────────────────────────────────────────────────────────┘
+
+//t transition = function(actionName, payload)
+let transition = function(            payload)
+{
+    let actionName    = payload.actionName;
+    let stateRules    = SM_STATES [ crnt_state_key ];
+    let actionHandler = stateRules[ actionName    ];
+//{{{
+let caller = "transition";
+if(log_this) log(MODULE+   caller+": %c FROM: "+           crnt_state_key +"%c ON: "+js_log.stringify(actionName)
+                 ,LBB               ,lbB+lbX[get_state_num(crnt_state_key)],lbB);
+//(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+if(log_this) {
+    log("%c● called_by.:\t%c" + get_src_link()                                                            , lf3,lb0);
+    log("%c● actionName:\t%c["+ actionName                        +"]"                                    , lf3,lb1);
+    log("%c● payload...:\t%c["+ ellipsis(JSON.stringify(payload)) +"]"                                    , lf3,lb3);
+    log("%c"+("                 crnt_state_key"    ).padStart(32) +"%c"+            crnt_state_key        , lf3,lb8);
+    log("%c"+(" STATE_TRANS["+  crnt_state_key +"]").padStart(32) +"%c"+ SM_STATES[ crnt_state_key ]?.name, lf3,lb8);
+    log("%c"+("  stateRules["+  actionName    +"]").padStart(32) +"%c"+ stateRules[ actionName     ]?.name, lf3,lb8);
+    log("%c"+("                 actionHandler"    ).padStart(32) +"%c"+             actionHandler   ?.name, lf3,lb8);
+}
+//}}}
+
+    if(typeof actionHandler === "function")
+    {
+        actionHandler( payload );
+    }
+    else {
+if(tag_this) js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+        log(`%c Action "${actionName}" is invalid in state "${crnt_state_key}".`, lbB+lb2);
+    }
+};
+//}}}
+//● changeState ● NEW STATE + PAYLOAD {{{
+//┌────────────────────────────────────────────────────────────────────────────┐
+//│ HELPER TO SAFELY TRANSITION AND NOTIFY SUBSCRIBERS
+//└────────────────────────────────────────────────────────────────────────────┘
+let changeState = function(actionName, newState, payload = {}) {
+// ⚠ {{{
+let caller = "CNTRL.changeState";
+if(log_this) log(MODULE+caller+"%c from "+crnt_state_key+"%c to "+newState, LBB, lbB+lbX[get_state_num(crnt_state_key)], lbB+lbX[get_state_num(newState)]);
+if(log_this) {
+    log("%c● called_by....:\t%c" + get_src_link()                        , lf3,lb0);
+    log("%c● crnt_state_key:\t%c["+ crnt_state_key                     +"]", lf3,lb1);
+    log("%c● payload......:\t%c["+ ellipsis(JSON.stringify(payload)) +"]", lf3,lb3);
+    log("%c● newState.....:\t%c["+ newState                          +"]", lb3,lb2);
+}
+//}}}
+    crnt_state_key = newState;
+
+    // CONTROLER DIRECT BINDINGS (replaced by BUS messaging)
+//  listeners.forEach((listener) => listener( crnt_state_key , payload) );
+
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ If **ALL LISTENERS of CNTRL_STATE_CHANGED**
+    //│ are guarantied not to be using **BUS.emit.on()** notifications,
+    //│ *js_CNTLR* can use **BUS.on_OOB** to **bypass**
+    //│ *guarded pending process* for *REAL-TIME STATE RENDERING*.
+    //└────────────────────────────────────────────────────────────────────────┘
+
+    BUS.emit_OOB(CNTRL_STATE_CHANGED, { cntrl_state: crnt_state_key , ...payload } , caller);   // BUS STATE-CHANGE LISTENERS
+if(tag_this) changeStateLog(crnt_state_key, actionName,   payload);
+};
+//}}}
+/*_ changeStateLog {{{*/
+let changeStateLog = function(state, action, payload)
+{
+    let state_num  = get_state_num ( state  );
+
+    let action_num = get_action_num( action );
+
+    let index
+        = (typeof payload == "object")
+        ? (       payload.index || payload.index)
+        :         payload.toString()
+    ;
+    action = (action+(index ? " [index "+index+"]" : "")).padEnd(32);
+
+if(tag_this) {
+    log(MODULE+" "+"%c"+b_X[(action_num % 10)]+" "+action+"%c"+b_X[state_num]+" "+state
+        , LBB      ,lbB                                   ,lbB                         );
+//js_log.trace(); // 🟤🔴🟠🟡🟢🔵🟣⚫⚪️◯
+}
+
+if(log_this)
+    log("%c● payload.....:\t%c["+ ellipsis(JSON.stringify(payload)) +"]", lf3,lb1);
+};
+/*}}}*/
+//}}}
 // PUBLIC   ● onload ● transition {{{
 return { name: "CNTRL"
     ,    onDOMContentLoaded
     ,    onload
     ,    transition
-//  ,    subscribe
-    ,    SM_STATES
 };
 //}}}
 })();

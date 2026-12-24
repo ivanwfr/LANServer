@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VIEW.js                                           ● _TAG (261223:20h:07)
+//│ js_VIEW.js                                           ● _TAG (261224:23h:09)
 //└────────────────────────────────────────────────────────────────────────────┘
 /* DOC ● Leo AI {{{
 ### Leo AI: HOW THEY WORK TOGETHER
@@ -57,18 +57,14 @@ import {    js_ticker   } from "./js_ticker.js"
     //│ ✅delete_nArray_trashed_at_index
     //│ ✅delete_LAST_AUTO_SAVE
     //│
-    //│ ✅get_notes_count
+    //│ ✅is_last_note_index
+    //│
+    //│ ✅get_notes_count   ➔ get_note_rows_count
     //│ ✅get_checked
     //│ ● get_nArray
     //│ ● get_nArray_buffer
     //│ ● get_nArray_trashed_buffer
     //│ ● get_nArray_trashed_length
-    //│
-    //│ ● import_note
-    //│
-    //│ ✅is_last_note_AUTO_SAVE
-    //│ ✅is_last_note_index
-    //│
     //│ ● set_checked
     //│
     //└────────────────────────────────────────────────────────────────────────┘
@@ -109,6 +105,11 @@ let LBB = lbB+lf2+"; background-color: #200; border: 3px inset #800;";
 //}}}
 // ⚠ INTERN BUS EVENTS {{{
 const {       CNTRL_STATE_CHANGED
+      ,       CNTRL_DELETE_NOTE
+      ,       CNTRL_LAYOUT_NOTES             /* eslint-disable-line no-unused-vars */
+      ,       CNTRL_SAVE_NOTE
+      ,       CNTRL_SELECT_NOTE
+      ,       CNTRL_UPDATE_TRASH
       ,       N_ARRAY_ADD
       ,       N_ARRAY_EMPTY_TRASH
       ,       N_ARRAY_IMPORT_BUFFER
@@ -117,15 +118,13 @@ const {       CNTRL_STATE_CHANGED
       ,       N_FETCH_REQUEST_UPLOAD
       ,       N_FETCH_STATUS
       ,       VIEW_CHECK_INPUT_EMPTY_STATE
-      ,       CNTRL_DELETE_NOTE
-      ,       CNTRL_LAYOUT_NOTES             /* eslint-disable-line no-unused-vars */
+      ,       VIEW_DELETE_NOTE_AT_INDEX
+      ,       VIEW_ONCLICK_CHECK
+      ,       VIEW_ONCLICK_SAVE
       ,       VIEW_RESUME_EDITING_INDEX
-      ,       CNTRL_SAVE_NOTE
-      ,       CNTRL_SELECT_NOTE
-      ,       CNTRL_UPDATE_TRASH
-      ,       VINPUT_SYNC_N_ARRAY_INDEX
       ,       VIEW_START_EDITING
       ,       VIEW_STOP_EDITING
+      ,       VINPUT_SYNC_N_ARRAY_INDEX
       } = BUS.EVENTS;
 //}}}
 // ⚠ INTERN BUS STATES {{{
@@ -207,23 +206,29 @@ if( note_input_TA ) {
     //}}}
     // SUBSCRIBE TO BUS.EVENTS {{{
 
-  //BUS.on(CNTRL_STATE_CHANGED          , render_state                           );
-    BUS.on(CNTRL_STATE_CHANGED          , render_state                         , ["cntrl_state", "content", "id"]);
+  //BUS.on(CNTRL_STATE_CHANGED          , render_state                                                                  );
+  //BUS.on(CNTRL_STATE_CHANGED          , render_state                         , ["cntrl_state", "content", "index"    ]);
+    BUS.on(CNTRL_STATE_CHANGED          , render_state                         , ["cntrl_state"                        ]);
 
-  //BUS.on(N_FETCH_NOTES_LOADED         , (payload) => layout_notes ( payload )  );
+  //BUS.on(N_FETCH_NOTES_LOADED         , (payload) => layout_notes ( payload )                                         );
     BUS.on(N_FETCH_NOTES_LOADED         ,              layout_notes            , ["nArray", "standout_index", "_caller"]);
 
-  //BUS.on(N_FETCH_STATUS               , (payload) => render_status( payload )  );
-    BUS.on(N_FETCH_STATUS               ,              render_status           , ["status", "notes_uploaded"]);
+  //BUS.on(N_FETCH_STATUS               , (payload) => render_status( payload )                                         );
+    BUS.on(N_FETCH_STATUS               ,              render_status           , ["status", "notes_uploaded"]           );
 
-  //BUS.on(VIEW_CHECK_INPUT_EMPTY_STATE , input_check_empty_state                );
-    BUS.on(VIEW_CHECK_INPUT_EMPTY_STATE , input_check_empty_state              , ["input_value"]);
+  //BUS.on(VIEW_CHECK_INPUT_EMPTY_STATE , input_check_empty_state                                                       );
+    BUS.on(VIEW_CHECK_INPUT_EMPTY_STATE , input_check_empty_state              , ["input_value"                        ]);
 
-    BUS.on(VIEW_RESUME_EDITING_INDEX    , edit_input_index           , ["index" ]);
-    BUS.on(CNTRL_UPDATE_TRASH           , update_notes_trashed_BUTTON, ["reason"]);
+    BUS.on(VIEW_RESUME_EDITING_INDEX    , edit_input_index                     , ["index"                              ]);
+    BUS.on(CNTRL_UPDATE_TRASH           , update_notes_trashed_BUTTON          , ["reason"                             ]);
 
-    BUS.on(VIEW_START_EDITING           , poll_start_editing         , ["reason", "text" ]);
-    BUS.on(VIEW_STOP_EDITING            , poll_stop_editing          , ["reason", "text" ]);
+    BUS.on(VIEW_START_EDITING           , poll_start_editing                   , ["reason", "text"                     ]);
+    BUS.on(VIEW_STOP_EDITING            , poll_stop_editing                    , ["reason", "text"                     ]);
+
+    BUS.on(VIEW_DELETE_NOTE_AT_INDEX    , delete_nRow_at_index                 , ["index"                              ]);
+    BUS.on(VIEW_ONCLICK_CHECK           , note_4_onclick_check                 , ["event","index"                      ]);
+    BUS.on(VIEW_ONCLICK_SAVE            , onclick_SAVE                         , ["type", "index", "content"           ]);
+
     //}}}
 // ⚠ log {{{
 if(log_this) {
@@ -387,7 +392,7 @@ if(tag_this) log(MODULE+caller, LBB);
       //[✅] TODO4
 
       //BUS.emit(CNTRL_SELECT_NOTE, { type: e.type, id: noteId, content }, caller);
-        BUS.emit(CNTRL_SELECT_NOTE, { actionName: CNTRL_SELECT_NOTE, type: e.type, id: noteId, content }, caller);
+        BUS.emit(CNTRL_SELECT_NOTE, { actionName: CNTRL_SELECT_NOTE, type: e.type, index: noteId, content }, caller);
     }
 };
 /*}}}*/
@@ -608,7 +613,8 @@ let layout_get_TD_check    = function(note, index)
     return  "<TD>"
         +   " <button class='check_button'"
         +   "         title='Check note'"
-        +   "       onclick='VIEW.note_4_onclick_check(event,"+index+")'>"
+      //+   "       onclick='VIEW.note_4_onclick_check( event, "+index+"  )'>"
+        +   "       onclick='VIEW.note_4_onclick_check({event, "+index+" })'>"
         +   " </button>"
         +   "</TD>"
     ;
@@ -681,7 +687,7 @@ let render_state = function(payload)
 {
 // ⚠ log {{{
 let caller = "render_state";
-if( !BUS.assert_handler_payload_keys(caller, payload, ["cntrl_state"]) ) return;
+//( !BUS.assert_handler_payload_keys(caller, payload, ["cntrl_state"]) ) return;
     let cntrl_state = payload.cntrl_state;
 //}}}
 // ⚠ log {{{
@@ -698,9 +704,10 @@ if(log_this) {
     break;
 
     case  STATE2_EDITING   :
-    if( !BUS.assert_handler_payload_keys(caller, payload, ["content", "id"]) ) return;
+//  if( !BUS.assert_handler_payload_keys(caller, payload, ["content", "index"]) ) return;
     note_save_BUTTON.style.pointerEvents = "";
-    note_5_onclick_edit_text_index(payload.content, payload.id, cntrl_state);
+  //note_5_onclick_edit_text_index(payload.content, payload.id   , cntrl_state);
+    note_5_onclick_edit_text_index(payload.content, payload.index, cntrl_state);
     break;
 
     case  STATE3_SAVING    :
@@ -964,6 +971,9 @@ let onclick_SAVE = function(payload)
     let caller = "onclick_SAVE";
 if(tag_this) log(MODULE+caller, LBB);
 //}}}
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ FIXME ● responsibility BUS.assert_handler_payload_keys in BUS.emit
+    //└────────────────────────────────────────────────────────────────────────┘
     // CHECH FOR A BAD CALL SIGNATURE {{{
     if(   (typeof payload         != "object"    )
        || (typeof payload.content == "undefined")
@@ -991,7 +1001,7 @@ if(tag_this) log(MODULE+caller, LBB);
     // 2/2 ADD {{{
     else {
         BUS.emit(       N_ARRAY_ADD           , { text });
-        index = get_notes_count() - 1;
+        index = get_note_rows_count() - 1;
         BUS.emit(       N_FETCH_REQUEST_UPLOAD, { reason: "Note #"+(index+1)+ " ADDED" });
     }
     //}}}
@@ -1031,7 +1041,7 @@ let note_3_onclick_export = function(e)
 let caller = "note_3_onclick_export";
 if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
 //}}}
-    if(!get_notes_count()) return;
+    if(!get_note_rows_count()) return;
 
     let buffer = N_ARRAY.get_nArray_buffer();
 
@@ -1039,7 +1049,7 @@ if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
 
     let placeholder
         = VIEW.PLACEHOLDER_EXPORT_REPORT
-        .  replace("{count}", get_notes_count()+" ");
+        .  replace("{count}", get_note_rows_count()+" ");
     center_input_placeholder(placeholder, PLACEHOLDER_REPORT_SHOW_TIME_MS);
 };
 //}}}
@@ -1083,8 +1093,10 @@ if(tag_this) log(MODULE+caller+"("+text+")", LBB);
 };
 //}}}
 //● note_4_onclick_check {{{
-let note_4_onclick_check = function(e,index)
+//t note_4_onclick_check = function(e,index)
+let note_4_onclick_check = function(payload)
 {
+    let { e , index } = payload;
 // ⚠ log {{{
 let caller = "note_4_onclick_check";
 if(tag_this) log(MODULE+caller+" "+ e.type, LBB);
@@ -1202,14 +1214,19 @@ if(tag_this) log(MODULE+caller+"%c index "+ index, LBB, lb0+lf2);
 //}}}
 //● note_6_onclick_delete ✓✓✓
 //● delete_nRow_at_index  {{{
-let delete_nRow_at_index = function(index)
+let delete_nRow_at_index = function(payload)
 {
+    let { index } = payload;
 // ⚠ log {{{
 let caller = "delete_nRow_at_index";
 if(tag_this) log(MODULE+caller+"%c index ["+index+"]", LBB, lbB);
 //}}}
     // CLEAR VIEW INPUT WHEN DELETING EDITED NOTE {{{
     index                   = parseInt(        index );
+    if( isNaN(index) ) {
+log(caller+": Invalid index=["+index+"]");
+        return;
+    }
     let editing_note_index  = get_editing_note_index();
     if( editing_note_index == index);
         VINPUT.reset_input( caller );
@@ -1220,10 +1237,10 @@ if(tag_this) log(MODULE+caller+"%c index ["+index+"]", LBB, lbB);
     deleted_row.parentElement.removeChild( deleted_row );
 
     //}}}
-    // RESYNC ".note_num" column ● @see layout_get_TD_note_index
+    // RESYNC TABLE LEFT COLUMN ".note_num" ● @see layout_get_TD_note_index {{{
     let note_num = 0;
     notes_TABLE.querySelectorAll(".note_num").forEach((div) => div.textContent = ++note_num); // one-based
-
+    //}}}
     // DELETE NOTE AND ADD IT TO TRASHED NOTES ARRAY {{{
     update_notes_trashed_BUTTON({ reason: caller });
 
@@ -1420,7 +1437,7 @@ let caller = "sync_editing_note_index";
     //│ VIEW STATE UPDATE REQUIRED  ● (index has changed)
     //└────────────────────────────────────────────────────────────────────────┘
     if(   (index >= 0                )
-       && (index <= get_notes_count())
+       && (index <= get_note_rows_count())
        && (note_save_BUTTON.dataset[EDITING_NOTE_INDEX] != index)
       ) {
         set_editing_note_index(index, reason);
@@ -1485,7 +1502,7 @@ if(tag_this) log(MODULE+caller+"( "+index+" )\t%c"+reason, LBB, lbB+lf9);
         });
 
         // NEW LAST NOTE NUMBER
-        let note_num = get_notes_count()+1;
+        let note_num = get_note_rows_count()+1;
 
         set_el_label(note_save_BUTTON,    ADD_NOTE_LABEL+(note_num)     );
         note_save_BUTTON.dataset[BULLET_ECC_NUM    ]   = (note_num) % 10 ;
@@ -1555,7 +1572,7 @@ if(tag_this) log(MODULE+caller+"\t USING note_input_TA.dataset[EDITING_NOTE_INDE
     // NO: ● no original to compare to {{{
     let unsaved_input_evidence = "";
     if(   (index < 0)
-       || (index >= get_notes_count())
+       || (index >= get_note_rows_count())
       ) {
         unsaved_input_evidence = "NO ORIGINAL TO COMPARE TO";
     }
@@ -1655,8 +1672,8 @@ let get_input_auto_insert_prefix = function()
 /*}}}*/
 //}}}
 // 🟡 NOTE UTIL
-/*_ get_notes_count {{{*/
-let get_notes_count = function()
+/*_ get_note_rows_count {{{*/
+let get_note_rows_count = function()
 {
     let    tr_array = notes_TABLE.querySelectorAll("TR");
     let    tr_count = tr_array.length;
@@ -1698,7 +1715,7 @@ let get_checked = function(index)
 let is_last_note_index = function(index)
 {
     let notes_count
-        = get_notes_count();
+        = get_note_rows_count();
 
     return (      index >=  0       )
         && (notes_count >   0       )
@@ -1895,7 +1912,7 @@ return { name: "VIEW"
 , note_3_onclick_select
 , note_4_onclick_check
 , note_5_onclick_edit_text_index
-, delete_nRow_at_index
+//delete_nRow_at_index
 , note_7_onclick_purge
 
 , show_input_placeholder
@@ -1927,7 +1944,7 @@ return { name: "VIEW"
     // DEBUG
     , edit_input_index
     , get_checked
-    , get_notes_count
+    , get_note_rows_count
     , input_check_empty_state
     , is_last_note_index
     , poll_input_text
@@ -1945,8 +1962,8 @@ return { name: "VIEW"
 export { VIEW }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
 window . VIEW = VIEW;
 //}}}
-/* 🚧 TEST {{{
-
+/* 🚧 TEST { {{
+//FIXME
 j0"*y}
 js_log.tagging(true,"VIEW");
 VIEW.onclick_SAVE()
@@ -1960,4 +1977,4 @@ VIEW.onclick_SAVE({ content: "TEST10"  , index:    10})
 VIEW.onclick_SAVE({ content: "TESTNaN" , index: "NaN"})
 js_log.tagging(false);
 
-}}}*/
+} }}*/

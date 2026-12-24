@@ -1,5 +1,5 @@
     //┌─────────────┬─────────┬─────────┬──────────────────────────────────────────┐
-    //│ js_NOTES.js │ N_ARRAY │ N_FETCH │                    ● _TAG (261224:03h:07)
+    //│ js_NOTES.js │ N_ARRAY │ N_FETCH │                    ● _TAG (261224:23h:35)
 //└─────────────┴─────────┴─────────┴──────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -93,7 +93,7 @@ let get_N_FETCH_EVENT_HANDLER_PAYLOAD_MODULE = function()
 {
     return { /*BUS.on*/ [N_ARRAY_UPDATED       ]: { handler: N_FETCH.update_nArray_observers, payload: ["nArray"        ] , module: "N_FETCH" }
         ,    /*BUS.on*/ [N_FETCH_DOWNLOAD      ]: { handler: N_FETCH.load_saved_notes       , payload: [                ] , module: "N_FETCH" }
-        ,    /*BUS.on*/ [N_FETCH_REQUEST_UPLOAD]: { handler: N_FETCH.request_server_upload  , payload: ["upload_reason" ] , module: "N_FETCH" }
+        ,    /*BUS.on*/ [N_FETCH_REQUEST_UPLOAD]: { handler: N_FETCH.request_server_upload  , payload: ["reason"        ] , module: "N_FETCH" }
     };
 };
 
@@ -198,7 +198,7 @@ if(tag_this) log(MODULE+caller+" "+payload.buffer.length+" bytes", LBB);
     {
         let reason = "Note (x"+ nArray.length +") " +" IMPORTED";
         BUS.emit(N_FETCH_REQUEST_UPLOAD , { reason });
-        BUS.emit(CNTRL_UPDATE_TRASH, { reason });
+        BUS.emit(CNTRL_UPDATE_TRASH     , { reason });
     }
     //}}}
 };
@@ -644,23 +644,23 @@ const UPLOAD_IN_SYNC = "✅ IN-SYNC with server notes";
 //}}}
 let request_server_upload = function(payload)
 {
-    let { upload_reason } = payload;
+    let { reason } = payload;
 // ⚠ log {{{
 let caller = "request_server_upload";
-if(tag_this) log(MODULE+caller+"("+(upload_reason || UPLOAD_IN_SYNC)+")", LBB);
+if(tag_this) log(MODULE+caller+"("+(reason || UPLOAD_IN_SYNC)+")", LBB);
 //}}}
-    // STATUS ● UPDATE PENDING .. f(  upload_reason ) {{{
+    // STATUS ● UPDATE PENDING .. f(  reason ) {{{
     let nArray = N_ARRAY.get_nArray();
-    if( upload_reason )
+    if( reason )
     {
       //note_save_BUTTON.classList.remove("notes_uploaded");    // green ➔ red  border
       //VIEW.show_status(                  UPLOAD_PENDING );
         BUS.emit(N_FETCH_STATUS, { status: UPLOAD_PENDING, notes_uploaded: false });
 
-        upload_notes_to_server( upload_reason );
+        upload_notes_to_server( reason );
     }
     //}}}
-    // STATUS ● UPDATE IN SYNC .. f( !upload_reason ) {{{
+    // STATUS ● UPDATE IN SYNC .. f( !reason ) {{{
     else {
       //note_save_BUTTON.classList.add   ("notes_uploaded");    // red ➔ green  border
       //VIEW.show_status(                  UPLOAD_IN_SYNC );
@@ -744,7 +744,7 @@ if(log_this) log( " ▲ "+ upload_pending_reason       +"\n"
     .then ((    data) => {
         if(tag_this) log("Notes upload status:", data);
 
-        request_server_upload( { upload_reason: "" });
+        request_server_upload( { reason: "" });
     })
     .catch((err) => { /* eslint-disable-line no-unused-vars */
         /*console.error("Notes upload failed:",  err);*/

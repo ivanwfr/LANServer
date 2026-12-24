@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_BUS.js                                            ● _TAG (261224:00h:01)
+//│ js_BUS.js                                            ● _TAG (261224:22h:21)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -450,6 +450,10 @@ const VIEW_RESUME_EDITING_INDEX     =    "VIEW_RESUME_EDITING_INDEX"   ;
 const VIEW_START_EDITING            =    "VIEW_START_EDITING"          ;
 const VIEW_STOP_EDITING             =    "VIEW_STOP_EDITING"           ;
 
+const VIEW_DELETE_NOTE_AT_INDEX     =    "VIEW_DELETE_NOTE_AT_INDEX"   ;//TODO
+const VIEW_ONCLICK_CHECK            =    "VIEW_ONCLICK_CHECK"          ;//TODO
+const VIEW_ONCLICK_SAVE             =    "VIEW_ONCLICK_SAVE"           ;//TODO
+
 const VINPUT_LOAD_AND_SYNC          =  "VINPUT_LOAD_AND_SYNC"          ;
 const VINPUT_SYNC_N_ARRAY_INDEX     =  "VINPUT_SYNC_N_ARRAY_INDEX"     ;
 
@@ -478,6 +482,9 @@ const EVENTS =                      {    EVENT_CANCEL
                                     ,     VIEW_RESUME_EDITING_INDEX
                                     ,     VIEW_START_EDITING
                                     ,     VIEW_STOP_EDITING
+                                    ,     VIEW_DELETE_NOTE_AT_INDEX //TODO
+                                    ,     VIEW_ONCLICK_CHECK        //TODO
+                                    ,     VIEW_ONCLICK_SAVE         //TODO
 
                                     ,   VINPUT_LOAD_AND_SYNC
                                     ,   VINPUT_SYNC_N_ARRAY_INDEX
@@ -657,8 +664,8 @@ const ON_DESCRIPTION = `
 ┌──────────────────────────────────────────────────────┐
 │ TO ADD A LISTENER:
 │  let off = BUS.on(e_type, fn);
-│  use ▲▲▲ to unsubscribe      ▲▲ will be called
-│                              to notify e_type events
+│  use ▲▲▲ to unsubscribe   ▲▲ will be called
+│                           to notify e_type events
 └──────────────────────────────────────────────────────┘`;
 //}}}
 // FN_DESCRIPTION {{{

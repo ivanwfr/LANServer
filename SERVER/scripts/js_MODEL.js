@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_MODEL.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261222:02h:59) │
+//│ js_MODEL.js      ● $APROJECTS/LANServer/SERVER      ● _TAG (261224:23h:39) │
 //└────────────────────────────────────────────────────────────────────────────┘
 // DOC {{{
 // SKELETON FOR SERVER/scripts/js_NOTES.js
@@ -11,15 +11,8 @@
 
 /* exported MODEL       */
 /* globals  BUS         */
-/* globals  CNTRL       */
-/* globals  N_ARRAY     */
-/* globals  N_FETCH     */
-/* globals  VIEW        */
 /* globals  js_log      */
 import {    BUS         } from "./js_BUS.js"
-import {    N_ARRAY     } from "./js_NOTES.js"
-import {    N_FETCH     } from "./js_NOTES.js"
-import {    VIEW        } from "./js_VIEW.js"
 import {    js_log      } from "./js_log.js"
 
 //}}}
@@ -55,63 +48,53 @@ let LBB = lbB+lf1+"; background-color: #630; border: 3px inset #A50;";
 /* eslint-enable  no-unused-vars */
 //}}}
 //}}}
-// ⚠ INTERN BUS EVENTS {{{
-const {       N_FETCH_DOWNLOAD
-      ,       N_ARRAY_DELETE_NOTE
+// ⚠ INTERN BUS EVENTS { {{
+const {       N_ARRAY_DELETE_NOTE
+      ,       N_FETCH_DOWNLOAD
       ,       N_FETCH_REQUEST_UPLOAD
+      ,       VIEW_DELETE_NOTE_AT_INDEX // TODO
+      ,       VIEW_ONCLICK_SAVE         // TODO
 } = BUS.EVENTS;
 
-//}}}
-    /*● onload    ● N_FETCH.load_saved_notes {{{*/
+//}} }
+    /*● onload    ● load_saved_notes {{{*/
     let onload = function()
     {
 // ⚠ log {{{
 let caller = "onload";
 if(tag_this || BUS.tag_this) log(MODULE  + caller              , LBB);
 //}}}
-      //N_FETCH.load_saved_notes();
         BUS.emit( N_FETCH_DOWNLOAD );
     };
     /*}}}*/
-    /*● save    ● VIEW.onclick_SAVE {{{*/
+    /*● save    ● VIEW_ONCLICK_SAVE {{{*/
     let save    = function( payload )
     {
 // ⚠ log {{{
 let caller = "save";
 if(tag_this) log(MODULE  + caller+"(payload "+ JSON.stringify(payload) +")", LBB);
 //}}}
-        VIEW.onclick_SAVE( payload );
+        BUS.emit(VIEW_ONCLICK_SAVE, payload);                                       // payload ["type", "index", "content" ]
     };
     /*}}}*/
-    /*● check   ● VIEW.note_4_onclick_check {{{*/
-    let check = function(e, noteId)
-    {
-// ⚠ log {{{
-let caller = "check";
-if(tag_this) log(MODULE  + caller+"(noteId "+noteId+")"                     , LBB);
-//}}}
-        VIEW.note_4_onclick_check(e, noteId);
-    };
-    /*}}}*/
-    /*● remove  ● VIEW.delete_nRow_at_index {{{*/
-    let remove  = function( payload )
+    /*● remove  ● VIEW_DELETE_NOTE_AT_INDEX {{{*/
+    let remove  = function(payload)
     {
 // ⚠ log {{{
 let caller = "remove";
 if(tag_this) log(MODULE  + caller+"(payload "+ JSON.stringify(payload) +")", LBB);
 //}}}
         // MODEL responsibility ● VIEW has nothing to do with this action
-        BUS.emit(N_ARRAY_DELETE_NOTE, payload);
-        VIEW.delete_nRow_at_index( payload.index );
-        BUS.emit(N_FETCH_REQUEST_UPLOAD,{ reason: "Note #"+(payload.index+1)+" DELETED" });
+        BUS.emit(N_ARRAY_DELETE_NOTE, payload);                                             // payload: ["index" ]
+        BUS.emit(VIEW_DELETE_NOTE_AT_INDEX, payload);                                       // payload: ["index" ]
+        BUS.emit(N_FETCH_REQUEST_UPLOAD,{ reason: "Note #"+(payload.index+1)+" DELETED" }); // payload: ["reason"]
     };
     /*}}}*/
 // ⚠ PUBLIC {{{
     return { name: "MODEL"
+        ,    onload
         ,    save
         ,    remove
-        ,    onload
-        ,    check
     };
 //}}}
 })();
@@ -119,3 +102,16 @@ if(tag_this) log(MODULE  + caller+"(payload "+ JSON.stringify(payload) +")", LBB
 export { MODEL }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
 window . MODEL = MODEL;
 //}}}
+/* //FIXME
+
+:grep -w 'MODEL.remove'
+:grep -w 'MODEL.save'
+:grep -w 'BUS.*(emit\|on).*CNTRL_DELETE_NOTE'
+
+:grep -w 'BUS.*(emit\|on).*VIEW_DELETE_NOTE_AT_INDEX'
+:grep -w 'BUS.*(emit\|on).*VIEW_ONCLICK_SAVE'
+:grep -w 'BUS.*(emit\|on).*CNTRL_SAVE_NOTE'
+
+MODEL.remove({ index: 5 })
+MODEL.save  ({ type: "console" , index: -1  , content:"Saved-Note-Content"})
+*/
