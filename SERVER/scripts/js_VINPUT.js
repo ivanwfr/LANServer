@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VINPUT.js     ● $APROJECTS/LANServer/SERVER       ● _TAG (261223:20h:09)
+//│ js_VINPUT.js     ● $APROJECTS/LANServer/SERVER       ● _TAG (261225:19h:42)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -13,12 +13,14 @@
 //└────────────────────────────────────────────────────────────────────────────┘
 
 /* exported VINPUT      */
+/* globals  BUS         */ //  CNTRL HELPER
+/* globals  N_ARRAY     */
 /* globals  VIEW        */
 /* globals  js_log      */
 /* globals  js_store    */
 /* globals  js_ticker   */
-/* globals  BUS         */ //  CNTRL HELPER
 import {    BUS         } from "./js_BUS.js"
+import {    N_ARRAY     } from "./js_NOTES.js"
 import {    VIEW        } from "./js_VIEW.js"
 import {    js_log      } from "./js_log.js"
 import {    js_store    } from "./js_store.js"
@@ -58,6 +60,7 @@ let LBB = lbB+lf2+"; background-color: #000; border: 3px inset #800;";
 //}}}
 // ⚠ INTERN BUS EVENTS {{{
 const {       VIEW_CHECK_INPUT_EMPTY_STATE
+      ,       VIEW_INIT_INPUT_PLACEHOLDER
       ,       VIEW_RESUME_EDITING_INDEX
       ,       VIEW_START_EDITING
       ,       VIEW_STOP_EDITING
@@ -117,7 +120,9 @@ if(tag_this) log("IGNORE TRIMMING");
 // ⚠ {{{
 if(tag_this) log("🟠 FIRST USER INPUT ● show placeholder");
 //}}}
-            VIEW.show_input_placeholder();
+//          TODO
+//          VIEW.init_input_placeholder();
+            BUS.emit(VIEW_INIT_INPUT_PLACEHOLDER);
         }
         //}}}
         // 🔴 ENTER EDIT-MODE   ● input content changed {{{
@@ -159,7 +164,30 @@ if(tag_this) log("INPUT CLEARED => RESET TO IDLE");
 }
 finally {
     BUS.emit(VIEW_CHECK_INPUT_EMPTY_STATE, { input_value });
+    input_listener_SYNC_N_ARRAY_INDEX();
 }
+};
+/*}}}*/
+/*🟠 input_listener_SYNC_N_ARRAY_INDEX {{{*/
+//{{{
+const INPUT_COOLDOWN_INTERVAL_MS = 1000;
+let   last_input_event_time = 0;
+//}}}
+let input_listener_SYNC_N_ARRAY_INDEX = function()
+{
+// ⚠ log {{{
+let caller = "input_listener_SYNC_N_ARRAY_INDEX";
+//}}}
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ SYNC WITH SAVED NOTE ● *AFTER-COOLDOWN-SINCE-PREV-INPUT*
+    //└────────────────────────────────────────────────────────────────────────┘
+    let this_input_event_time = performance.now();
+    if((this_input_event_time - last_input_event_time)  > INPUT_COOLDOWN_INTERVAL_MS)
+    {
+if(tag_this) log(MODULE+caller+"%c"+input.value, LBB, lf4);
+        last_input_event_time = this_input_event_time;
+        BUS.emit(VINPUT_SYNC_N_ARRAY_INDEX, { nArray: N_ARRAY.get_nArray() });
+    }
 };
 /*}}}*/
 /*  CLEAR   ● reset_input {{{*/
@@ -282,7 +310,7 @@ if(tag_this) log(MODULE+caller+"%c EDITING AN EXISTING NOTE ?", LBB,lb0);
     //│ RESUME EDITING AN EXISTING NOTE
     //└────────────────────────────────────────────────────────────────────────┘
     let { nArray } = payload;
-    let text = VINPUT_TA.value;
+    let text = VINPUT_TA.value.trim();
     let index;
     for(index=nArray.length-1; index >= 0; --index)
     {

@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_BUS.js                                            ● _TAG (261224:22h:21)
+//│ js_BUS.js                                            ● _TAG (261225:19h:49)
 //└────────────────────────────────────────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -96,7 +96,8 @@ let payload_keys = Array.isArray(    arg3   ) ?   arg3   : undefined;
 //┌────────────────────────────────────────────────────────────────────────────┐
 //│ Collect `BUS_EVENT` `handler function` signature `object arg` `keys`
 //└────────────────────────────────────────────────────────────────────────────┘
-if( payload_keys ) SIGNATURE_BUS_on[ e_type ] = { module_name, handler: handler.name , payload: payload_keys };
+//if( payload_keys )
+    SIGNATURE_BUS_on[ e_type ] = { module_name, handler: handler.name , payload: payload_keys };
 
 //┌────────────────────────────────────────────────────────────────────────────┐
 //│ Look for a meaningful handler name:
@@ -436,6 +437,7 @@ const CNTRL_UPDATE_TRASH            =   "CNTRL_UPDATE_TRASH"           ;
 const N_ARRAY_ADD                   = "N_ARRAY_ADD"                    ;
 const N_ARRAY_DELETE_NOTE           = "N_ARRAY_DELETE_NOTE"            ;
 const N_ARRAY_EMPTY_TRASH           = "N_ARRAY_EMPTY_TRASH"            ;
+const N_ARRAY_EXPORT_BUFFER         = "N_ARRAY_EXPORT_BUFFER"          ;
 const N_ARRAY_IMPORT_BUFFER         = "N_ARRAY_IMPORT_BUFFER"          ;
 const N_ARRAY_UPDATE                = "N_ARRAY_UPDATE"                 ;
 const N_ARRAY_UPDATED               = "N_ARRAY_UPDATED"                ;
@@ -446,6 +448,8 @@ const N_FETCH_REQUEST_UPLOAD        = "N_FETCH_REQUEST_UPLOAD"         ;
 const N_FETCH_STATUS                = "N_FETCH_STATUS"                 ;
 
 const VIEW_CHECK_INPUT_EMPTY_STATE  =    "VIEW_CHECK_INPUT_EMPTY_STATE";
+const VIEW_EXPORT_REPORT            =    "VIEW_EXPORT_REPORT"          ;
+const VIEW_INIT_INPUT_PLACEHOLDER   =    "VIEW_INIT_INPUT_PLACEHOLDER" ;
 const VIEW_RESUME_EDITING_INDEX     =    "VIEW_RESUME_EDITING_INDEX"   ;
 const VIEW_START_EDITING            =    "VIEW_START_EDITING"          ;
 const VIEW_STOP_EDITING             =    "VIEW_STOP_EDITING"           ;
@@ -469,6 +473,7 @@ const EVENTS =                      {    EVENT_CANCEL
                                     ,  N_ARRAY_ADD
                                     ,  N_ARRAY_DELETE_NOTE
                                     ,  N_ARRAY_EMPTY_TRASH
+                                    ,  N_ARRAY_EXPORT_BUFFER
                                     ,  N_ARRAY_IMPORT_BUFFER
                                     ,  N_ARRAY_UPDATE
                                     ,  N_ARRAY_UPDATED
@@ -479,12 +484,14 @@ const EVENTS =                      {    EVENT_CANCEL
                                     ,  N_FETCH_STATUS
 
                                     ,     VIEW_CHECK_INPUT_EMPTY_STATE
+                                    ,     VIEW_DELETE_NOTE_AT_INDEX
+                                    ,     VIEW_EXPORT_REPORT
+                                    ,     VIEW_INIT_INPUT_PLACEHOLDER
+                                    ,     VIEW_ONCLICK_CHECK
+                                    ,     VIEW_ONCLICK_SAVE
                                     ,     VIEW_RESUME_EDITING_INDEX
                                     ,     VIEW_START_EDITING
                                     ,     VIEW_STOP_EDITING
-                                    ,     VIEW_DELETE_NOTE_AT_INDEX //TODO
-                                    ,     VIEW_ONCLICK_CHECK        //TODO
-                                    ,     VIEW_ONCLICK_SAVE         //TODO
 
                                     ,   VINPUT_LOAD_AND_SYNC
                                     ,   VINPUT_SYNC_N_ARRAY_INDEX
@@ -505,7 +512,34 @@ const STATES =                      {  STATE1_IDLE
 //🟣 STRINGS {{{
 const TRASHED_NOTE_HEADER           = "TRASHED NOTE"    ;
 
+// VIEW
+const BUTTON_EXPORT_NAME            = "Export → 📝";
+const BUTTON_EXPORT_TITLE           = "Export Notes\nto Clipboard";
+const BUTTON_IMPORT_NAME            = "↓ Import ↑";
+const BUTTON_IMPORT_TITLE           = "Import Notes\npasted in Input\n▲ above";
+const BUTTON_PURGE_NAME             = "No Deleted Notes";
+const BUTTON_PURGE_TITLE            = "▲ Import Deleted Notes";
+const PLACEHOLDER_CREATE_PROMPT     = "Type your note here...";
+const PLACEHOLDER_EXPORT_REPORT     = "\n" + "{count}Notes\n" + "have been exported\n" + "into the clipboard";
+const PLACEHOLDER_IMPORT_PROMPT     = "\n" + "Paste all Notes to import here...";
+const PLACEHOLDER_IMPORT_REPORT     = "\n" + "{count}Notes\n" + "have been imported\n" + "from the clipboard";
+const STATUS_LINE_TITLE             = "Click: brighter — bigger — dimmer";
+
+
 const STRINGS  =                    {  TRASHED_NOTE_HEADER
+    // VIEW
+    ,                                  BUTTON_EXPORT_NAME
+    ,                                  BUTTON_EXPORT_TITLE
+    ,                                  BUTTON_IMPORT_NAME
+    ,                                  BUTTON_IMPORT_TITLE
+    ,                                  BUTTON_PURGE_NAME
+    ,                                  BUTTON_PURGE_TITLE
+    ,                                  PLACEHOLDER_CREATE_PROMPT
+    ,                                  PLACEHOLDER_EXPORT_REPORT
+    ,                                  PLACEHOLDER_IMPORT_PROMPT
+    ,                                  PLACEHOLDER_IMPORT_REPORT
+    ,                                  STATUS_LINE_TITLE
+
                                     };
 //}}}
 //  🚧 BUS TEST ISSUE ● handler   ● payload {{{

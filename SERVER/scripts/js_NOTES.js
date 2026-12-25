@@ -1,5 +1,5 @@
     //┌─────────────┬─────────┬─────────┬──────────────────────────────────────────┐
-    //│ js_NOTES.js │ N_ARRAY │ N_FETCH │                    ● _TAG (261224:23h:35)
+    //│ js_NOTES.js │ N_ARRAY │ N_FETCH │                    ● _TAG (261225:16h:45)
 //└─────────────┴─────────┴─────────┴──────────────────────────────────────────┘
 // ⚠ IMPORT {{{
 
@@ -52,18 +52,22 @@ let LBB = lbB+lf7+"; background-color: #000; border: 3px inset #A50;";
 //}}}
 // ⚠ INTERN BUS EVENTS {{{
 const {       N_ARRAY_ADD
+    ,         CNTRL_UPDATE_TRASH
     ,         N_ARRAY_DELETE_NOTE
     ,         N_ARRAY_EMPTY_TRASH
+    ,         N_ARRAY_EXPORT_BUFFER
     ,         N_ARRAY_IMPORT_BUFFER
     ,         N_ARRAY_UPDATE
     ,         N_ARRAY_UPDATED
     ,         N_FETCH_DOWNLOAD
     ,         N_FETCH_REQUEST_UPLOAD
-    ,         CNTRL_UPDATE_TRASH
+    ,         VIEW_EXPORT_REPORT
+    ,         VIEW_INIT_INPUT_PLACEHOLDER
 } = BUS.EVENTS;
 //}}}
 // ⚠ INTERN BUS STRINGS {{{
 const {       TRASHED_NOTE_HEADER
+      ,       PLACEHOLDER_EXPORT_REPORT
 } = BUS.STRINGS;
 
 //}}}
@@ -86,6 +90,7 @@ let get_N_ARRAY_EVENT_HANDLER_PAYLOAD_MODULE = function()
         ,    /*BUS.on*/ [N_ARRAY_EMPTY_TRASH   ]: { handler: N_ARRAY.delete_nArray_trashed  , payload: [                ] , module: "N_ARRAY" }
         ,    /*BUS.on*/ [N_ARRAY_IMPORT_BUFFER ]: { handler: N_ARRAY.import_buffer          , payload: ["buffer"        ] , module: "N_ARRAY" }
         ,    /*BUS.on*/ [N_ARRAY_UPDATE        ]: { handler: N_ARRAY.update                 , payload: ["index", "text" ] , module: "N_ARRAY" }
+        ,    /*BUS.on*/ [N_ARRAY_EXPORT_BUFFER ]: { handler: N_ARRAY.export_buffer          , payload: [                ] , module: "N_ARRAY" }
     };
 };
 
@@ -96,7 +101,6 @@ let get_N_FETCH_EVENT_HANDLER_PAYLOAD_MODULE = function()
         ,    /*BUS.on*/ [N_FETCH_REQUEST_UPLOAD]: { handler: N_FETCH.request_server_upload  , payload: ["reason"        ] , module: "N_FETCH" }
     };
 };
-
 let onload = function()
 {
 // ⚠ log {{{
@@ -135,6 +139,22 @@ let get_nArray_buffer = function()
     return buffer.trim();
 };
 //}}}
+/*_ export_buffer {{{*/
+let export_buffer = function(payload)
+{
+// ⚠ log {{{
+let caller = "export_buffer("+JSON.stringify(payload)+")";
+if(tag_this) log(MODULE+caller, LBB);
+//}}}
+
+    let buffer = get_nArray_buffer();
+    navigator.clipboard.writeText( buffer );
+
+if(tag_this) log("...emit VIEW_EXPORT_REPORT");
+    let message = PLACEHOLDER_EXPORT_REPORT .  replace("{count}", get_nArray_length()+" ");
+    BUS.emit(VIEW_EXPORT_REPORT, { message });
+};
+/*}}}*/
 /*● get_nArray_body {{{*/
 let get_nArray_body = function(notes_storage_key)
 {
@@ -417,6 +437,7 @@ return { name: "N_ARRAY"
     , get_notes_count : () => nArray.length
     , get_nArray_buffer
     , get_nArray_length
+    , export_buffer
 
     // GET nArray_trashed
     , get_nArray_trashed()     { return nArray_trashed; }

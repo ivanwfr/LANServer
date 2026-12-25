@@ -1,5 +1,5 @@
 //┌────────────────────────────────────────────────────────────────────────────┐
-//│ js_VIEW.js                                           ● _TAG (261224:23h:09)
+//│ js_VIEW.js                                           ● _TAG (261225:18h:35)
 //└────────────────────────────────────────────────────────────────────────────┘
 /* DOC ● Leo AI {{{
 ### Leo AI: HOW THEY WORK TOGETHER
@@ -50,17 +50,14 @@ import {    js_ticker   } from "./js_ticker.js"
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ N_ARRAY
     //├────────────────────────────────────────────────────────────────────────┤
-    //│
     //│ ✅ TRASHED_NOTE_HEADER
-    //│
+    //│ ✅delete_LAST_AUTO_SAVE
     //│ ✅delete_nArray_at_index
     //│ ✅delete_nArray_trashed_at_index
-    //│ ✅delete_LAST_AUTO_SAVE
-    //│
+    //│ ✅get_checked
+    //│ ✅get_notes_count   ➔ get_note_rows_count
     //│ ✅is_last_note_index
     //│
-    //│ ✅get_notes_count   ➔ get_note_rows_count
-    //│ ✅get_checked
     //│ ● get_nArray
     //│ ● get_nArray_buffer
     //│ ● get_nArray_trashed_buffer
@@ -112,6 +109,7 @@ const {       CNTRL_STATE_CHANGED
       ,       CNTRL_UPDATE_TRASH
       ,       N_ARRAY_ADD
       ,       N_ARRAY_EMPTY_TRASH
+      ,       N_ARRAY_EXPORT_BUFFER
       ,       N_ARRAY_IMPORT_BUFFER
       ,       N_ARRAY_UPDATE
       ,       N_FETCH_NOTES_LOADED
@@ -119,6 +117,8 @@ const {       CNTRL_STATE_CHANGED
       ,       N_FETCH_STATUS
       ,       VIEW_CHECK_INPUT_EMPTY_STATE
       ,       VIEW_DELETE_NOTE_AT_INDEX
+      ,       VIEW_EXPORT_REPORT
+      ,       VIEW_INIT_INPUT_PLACEHOLDER
       ,       VIEW_ONCLICK_CHECK
       ,       VIEW_ONCLICK_SAVE
       ,       VIEW_RESUME_EDITING_INDEX
@@ -135,28 +135,27 @@ const {       STATE1_IDLE
       } = BUS.STATES;
 
 //}}}
+// ⚠ INTERN BUS STRINGS {{{
+const {       BUTTON_EXPORT_NAME
+      ,       BUTTON_EXPORT_TITLE
+      ,       BUTTON_IMPORT_NAME
+      ,       BUTTON_IMPORT_TITLE
+      ,       BUTTON_PURGE_NAME
+      ,       BUTTON_PURGE_TITLE
+      ,       PLACEHOLDER_CREATE_PROMPT
+//    ,       PLACEHOLDER_EXPORT_REPORT
+      ,       PLACEHOLDER_IMPORT_PROMPT
+      ,       PLACEHOLDER_IMPORT_REPORT
+      ,       STATUS_LINE_TITLE
+      } = BUS.STRINGS;
+
+//}}}
 //}}}
 // 🔴 GUI {{{
 // ⚠ DOM {{{
 
 const TICKER_IDLE_INTERVAL_MS   = 5000;
 const TICKER_EDIT_INTERVAL_MS   = 1000;
-
-const BUTTON_PURGE_NAME         = "No Deleted Notes";
-const BUTTON_PURGE_TITLE        = "▲ Import Deleted Notes";
-
-const BUTTON_EXPORT_NAME        = "Export → 📝";
-const BUTTON_EXPORT_TITLE       = "Export Notes\nto Clipboard";
-
-const BUTTON_IMPORT_NAME        =            "↓ Import ↑";
-const BUTTON_IMPORT_TITLE       = "Import Notes\npasted in Input\n▲ above";
-
-const STATUS_LINE_TITLE         = "Click: brighter — bigger — dimmer";
-
-const PLACEHOLDER_CREATE_PROMPT = "Type your note here...";
-const PLACEHOLDER_IMPORT_PROMPT = "\n" + "Paste all Notes to import here...";
-const PLACEHOLDER_EXPORT_REPORT = "\n" + "{count}Notes\n" + "have been exported\n" + "into the clipboard";
-const PLACEHOLDER_IMPORT_REPORT = "\n" + "{count}Notes\n" + "have been imported\n" + "from the clipboard";
 
 const NO_NOTES_YET_TD_CLASS     = "no_notes_yet_TD";
 
@@ -228,6 +227,9 @@ if( note_input_TA ) {
     BUS.on(VIEW_DELETE_NOTE_AT_INDEX    , delete_nRow_at_index                 , ["index"                              ]);
     BUS.on(VIEW_ONCLICK_CHECK           , note_4_onclick_check                 , ["event","index"                      ]);
     BUS.on(VIEW_ONCLICK_SAVE            , onclick_SAVE                         , ["type", "index", "content"           ]);
+
+    BUS.on(VIEW_EXPORT_REPORT           , show_message                         , ["message"                            ]);
+    BUS.on(VIEW_INIT_INPUT_PLACEHOLDER  , init_input_placeholder);
 
     //}}}
 // ⚠ log {{{
@@ -701,20 +703,20 @@ if(log_this) {
 
     case  STATE1_IDLE      :
     note_5_onclick_edit_text_index("", -1, cntrl_state);
+    note_save_BUTTON.style.pointerEvents = "";
     break;
 
     case  STATE2_EDITING   :
 //  if( !BUS.assert_handler_payload_keys(caller, payload, ["content", "index"]) ) return;
     note_save_BUTTON.style.pointerEvents = "";
-  //note_5_onclick_edit_text_index(payload.content, payload.id   , cntrl_state);
     note_5_onclick_edit_text_index(payload.content, payload.index, cntrl_state);
     break;
 
     case  STATE3_SAVING    :
     case  STATE4_DELETING  :
-    note_save_BUTTON.style.pointerEvents = "none";
     set_el_label(note_save_BUTTON, ((cntrl_state === STATE3_SAVING) ? "SAVING...⚙" : "DELETING...🗑"), GLOW_TIME_MS);
     set_el_label(note_save_BUTTON, ((cntrl_state === STATE3_SAVING) ? "SAVED...✔"  : "DELETED...✔"  ), GLOW_TIME_MS);
+    note_save_BUTTON.style.pointerEvents = "none";
     break;
 
     }
@@ -1042,17 +1044,18 @@ let caller = "note_3_onclick_export";
 if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
 //}}}
     if(!get_note_rows_count()) return;
-
-    let buffer = N_ARRAY.get_nArray_buffer();
-
-    VIEW.copy_to_clipboard( buffer );
-
-    let placeholder
-        = VIEW.PLACEHOLDER_EXPORT_REPORT
-        .  replace("{count}", get_note_rows_count()+" ");
-    center_input_placeholder(placeholder, PLACEHOLDER_REPORT_SHOW_TIME_MS);
+    BUS.emit(N_ARRAY_EXPORT_BUFFER);
 };
+let show_message = function(payload)
+{
+// ⚠ log {{{
+    let { message } = payload;
+let caller = "show_message("+JSON.stringify(payload)+")";
+if(tag_this) log(MODULE+caller, LBB);
 //}}}
+    center_input_placeholder(message , PLACEHOLDER_REPORT_SHOW_TIME_MS);
+};
+/*}}}*/
 /*● note_3_onclick_select {{{*/
 let note_3_onclick_select = function(e)
 {
@@ -1121,6 +1124,8 @@ if(tag_this) log(MODULE+caller+" "+ e.type, LBB);
     // TOGGLE NOTE CHECKED STATE {{{
     index       =     parseInt( index );
     let checked = !get_checked( index );
+  //TODO
+  //BUS.emit(N_ARRAY_SET_CHECKED, { index, checked });
     N_ARRAY.set_checked(index, checked);
     //}}}
     // SYNC NOTE CHECK STATE STYLE {{{
@@ -1177,11 +1182,15 @@ if(tag_this) log(MODULE+caller+"%c"+ ellipsis(text,32) +"%c index "+ index, LBB,
     else {
         if( index < 0)
             index = editing_note_index;
-
         if( index >= 0)
+        {
             edit_input_index( { index } );
-        else
+        }
+        else {
+          //TODO
+          //BUS.emit(N_ARRAY_SYNC_VINPUT_CONTENT, { text: VINPUT.value });
             BUS.emit(VINPUT_SYNC_N_ARRAY_INDEX, { nArray: N_ARRAY.get_nArray() });
+        }
     }
 };
 //}}}
@@ -1198,7 +1207,7 @@ if(tag_this) log(MODULE+caller+"%c index "+ index, LBB, lb0+lf2);
 
     //}}}
     // SYNC INPUT `placeholder` {{{
-    show_input_placeholder();
+    init_input_placeholder();
 
     //}}}
     // CLEAR INPUT EDIT `auto_insert_prefix` STYLE {{{
@@ -1265,7 +1274,7 @@ if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
     if(!N_ARRAY.get_nArray_trashed_length()) return;
     //}}}
     // SYNC INPUT `placeholder` {{{
-    show_input_placeholder();
+    init_input_placeholder();
 
     //}}}
     // 1/2 PURGE DELETED NOTE ARRAY DURING   PURGE_DELETED_NOTES_PROMPT COOLDOWN {{{
@@ -1281,6 +1290,8 @@ if(tag_this) log(MODULE+caller+" "+e.target.textContent, LBB);
     //}}}
     // 2/2 DISPLAY DELETED NOTE AS A BUFFER TO IMPORT {{{
     else {
+      //TODO
+      //BUS.emit(N_ARRAY_PASTE_TRASHED_BUFFER, { input_id: note_input_TA.id });
         VINPUT.value = N_ARRAY.get_nArray_trashed_buffer() +"\n";
 
         prompt_purge_deleted_notes_BUTTON();
@@ -1310,9 +1321,9 @@ try {
     //│ 1/2 NO TEXT CHANGE   ● ...return
     //└────────────────────────────────────────────────────────────────────────┘
     let          text = note_input_TA.value.trim();
-    let no_input_text =                         !text ? "\t❌    NO INPUT TEXT\n" : "";
-    let auto_num_text = is_input_auto_insert_prefix() ? "\t🟤  AUTO NUM PREFIX\n" : "";
-    let original_text = is_input_same_as_original  () ? "\t⚫ SAME AS ORIGINAL\n" : "";
+    let no_input_text =                         !text ? "\t❌    NO INPUT TEXT" : "";
+    let auto_num_text = is_input_auto_insert_prefix() ? "\t🟤  AUTO NUM PREFIX" : "";
+    let original_text = is_input_same_as_original  () ? "\t⚫ SAME AS ORIGINAL" : "";
     let no_change     = no_input_text
         ||              auto_num_text
         ||              original_text;
@@ -1321,7 +1332,7 @@ try {
         poll_result = no_change;
 
         if( poll_stop_editing({ reason: poll_result , text }) )
-            poll_result     += "\t🟢 TICKER SET TO IDLE-INTERVAL: "+ TICKER_IDLE_INTERVAL_MS+"ms\n";
+            poll_result += " 🟢 TICKER FROM EDIT TO IDLE-INTERVAL: "+ TICKER_IDLE_INTERVAL_MS+"ms";
 
         return;
     }
@@ -1329,24 +1340,23 @@ try {
     //│ 2/3 SOME TEXT CHANGE ● ...enable `note_save_BUTTON`
     //└────────────────────────────────────────────────────────────────────────┘
     else {
-        note_save_BUTTON.disabled       = false;
+        note_save_BUTTON.disabled = false;
 
-        poll_result          = "\t🟣 SAVE NOTE BUTTON ENABLED\n";
+        poll_result      = " 🟣 SAVE NOTE BUTTON ENABLED";
     }
-
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ ... SOME TEXT CHANGE ● ...enter EDITING input mode
     //└────────────────────────────────────────────────────────────────────────┘
     if( poll_start_editing({ reason: poll_result , text }) )
-        poll_result     +=  "\t🟠 TICKER SET TO EDIT-INTERVAL: "+ TICKER_EDIT_INTERVAL_MS+"ms\n";
+        poll_result     += " 🟠 TICKER SET TO EDIT-INTERVAL: "+ TICKER_EDIT_INTERVAL_MS+"ms";
 
 } catch(ex) { console.warn(caller+" Exception:\n"+ ex);
 } finally   {
 // ⚠ log {{{
     if( poll_result != poll_result_cache)
     {
-if(tag_this) log(MODULE+caller+"%c"+      poll_result.trim(), LBB, LBB+lf8);
-        poll_result_cache    = poll_result;
+if(tag_this) log(MODULE+caller+"%c"+ poll_result.trim(), LBB, LBB+lf8);
+        poll_result_cache          = poll_result;
     }
 //}}}
 }
@@ -1373,6 +1383,8 @@ if(tag_this) log(MODULE+caller+"%c"+reason.trim()+"%c"+ellipsis(text,32)
     //┌────────────────────────────────────────────────────────────────────────┐
     //│ SYNC *VINPUT CONTENT* == *EXISTING NOTE TEXT*
     //└────────────────────────────────────────────────────────────────────────┘
+  //TODO
+  //BUS.emit(N_ARRAY_SYNC_VINPUT_CONTENT, { text: VINPUT.value });
     BUS.emit(VINPUT_SYNC_N_ARRAY_INDEX, { nArray: N_ARRAY.get_nArray() });
 
     return true;
@@ -1438,7 +1450,7 @@ let caller = "sync_editing_note_index";
     //└────────────────────────────────────────────────────────────────────────┘
     if(   (index >= 0                )
        && (index <= get_note_rows_count())
-       && (note_save_BUTTON.dataset[EDITING_NOTE_INDEX] != index)
+//     && (note_save_BUTTON.dataset[EDITING_NOTE_INDEX] != index) // set_el_label must be called
       ) {
         set_editing_note_index(index, reason);
         return;
@@ -1664,10 +1676,11 @@ if(log_this) log(MODULE+caller, LBB);
 /*_ get_input_auto_insert_prefix {{{*/
 let get_input_auto_insert_prefix = function()
 {
-    let nArray = N_ARRAY.get_nArray();
-    let    num = nArray.length + 1;
+  //let nArray = N_ARRAY.get_nArray();
+  //let    num = nArray.length         + 1;
+    let    num = get_note_rows_count() + 1;
 
-    return             num+".\t";
+    return num+".\t";
 };
 /*}}}*/
 //}}}
@@ -1726,8 +1739,9 @@ let is_last_note_index = function(index)
 //}}}
 // 🟢 PRIVATE   ● button ● prompt {{{
 // const {{{
-const PLACEHOLDER_PROMPT_SHOW_TIME_MS =  5000;
-const PLACEHOLDER_REPORT_SHOW_TIME_MS = 10000;
+const PLACEHOLDER_PROMPT_SHOW_TIME_MS  =  5000;
+const PLACEHOLDER_REPORT_SHOW_TIME_MS  =  5000;
+const PLACEHOLDER_REPORT_QUICK_TIME_MS =  2000;
 //}}}
 /*_ prompt_purge_deleted_notes_BUTTON {{{*/
 //{{{
@@ -1776,22 +1790,36 @@ if(tag_this) log(MODULE+caller+"%c nArray_trashed_length = "+nArray_trashed_leng
 /*_ center_input_placeholder {{{*/
 let center_input_placeholder = function(placeholder,delay)
 {
+    //┌────────────────────────────────────────────────────────────────────────┐
+    //│ SHORTEN MESSAGE DURATION WHEN INPUT IS NOT EMPTY
+    //└────────────────────────────────────────────────────────────────────────┘
+    let input_content = VINPUT.value;
+    if( input_content )
+    {
+        delay               = PLACEHOLDER_REPORT_QUICK_TIME_MS;
+        note_input_TA.value = "";
+    }
     note_input_TA.setAttribute( "placeholder", placeholder);
-
     note_input_TA.classList.add("center_input_placeholder");
-
-    setTimeout(show_input_placeholder, delay);
+    setTimeout(init_input_placeholder, delay, { input_content });
 };
 //}}}
-/*_ show_input_placeholder {{{*/
-let show_input_placeholder = function()
+/*_ init_input_placeholder {{{*/
+let init_input_placeholder = function(payload={})
 {
-let caller = "show_input_placeholder";
+// ⚠ log {{{
+    let { input_content } = payload;
+let caller = "init_input_placeholder("+input_content+")";
 if(tag_this) log(MODULE+caller, LBB);
+//}}}
 
     note_input_TA.setAttribute(    "placeholder", VIEW.PLACEHOLDER_CREATE_PROMPT);
 
     note_input_TA.classList.remove("center_input_placeholder");
+
+    // RESTORE EDITED NOTE
+    if( input_content )
+        note_input_TA.value = input_content;
 };
 //}}}
 //}}}
@@ -1808,16 +1836,6 @@ let escapeHTML = function(text)
         .replace(/'/g, "&#039;")
         .replace(/\0x60/g, "&#096;")
     ;
-};
-/*}}}*/
-/*● copy_to_clipboard ● Copy text to system clipboard {{{*/
-let copy_to_clipboard = function(buffer)
-{
-let caller = "copy_to_clipboard";
-if(tag_this) log(MODULE+caller, LBB);
-if(log_this) log( buffer );
-
-    navigator.clipboard.writeText( buffer );
 };
 /*}}}*/
 /*_ get_status_line ● Safe accessor for status line {{{*/
@@ -1915,13 +1933,12 @@ return { name: "VIEW"
 //delete_nRow_at_index
 , note_7_onclick_purge
 
-, show_input_placeholder
+, init_input_placeholder
 
     // VINPUT direct call ● consider calling CONTROLER and use BUS messaging
   //, poll_start_editing
   //, poll_stop_editing
 
-    ,    copy_to_clipboard
     ,    get_editing_note_index
     ,    is_input_auto_insert_prefix
     ,    narrower           // exposed for onclick
@@ -1935,11 +1952,13 @@ return { name: "VIEW"
     ,    wider              // exposed for onclick
 
     ,    PLACEHOLDER_CREATE_PROMPT
-    ,    PLACEHOLDER_EXPORT_REPORT
     ,    PLACEHOLDER_IMPORT_PROMPT
     ,    PLACEHOLDER_IMPORT_REPORT
     ,    TICKER_EDIT_INTERVAL_MS
     ,    TICKER_IDLE_INTERVAL_MS
+
+    // BUS.on handlers
+    , show_message
 
     // DEBUG
     , edit_input_index
@@ -1962,7 +1981,7 @@ return { name: "VIEW"
 export { VIEW }; /* eslint-disable-line no-unused-expressions, semi, no-extra-semi */
 window . VIEW = VIEW;
 //}}}
-/* 🚧 TEST { {{
+/* 🚧 TEST {{{
 //FIXME
 j0"*y}
 js_log.tagging(true,"VIEW");
@@ -1977,4 +1996,4 @@ VIEW.onclick_SAVE({ content: "TEST10"  , index:    10})
 VIEW.onclick_SAVE({ content: "TESTNaN" , index: "NaN"})
 js_log.tagging(false);
 
-} }}*/
+}}}*/
